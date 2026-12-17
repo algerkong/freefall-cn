@@ -11,7 +11,7 @@ import Testing
         #expect(BrainLaunch.spec(provider: "Demo", model: "") == "fake:demo")
         #expect(BrainLaunch.spec(provider: "openai", model: "gpt-6-luna") == "openai:gpt-6-luna")
         #expect(BrainLaunch.keyAccounts == ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY",
-                                            "DEEPSEEK_API_KEY"])
+                                            "DEEPSEEK_API_KEY", "OPENAI_COMPATIBLE_API_KEY"])
         #expect(BrainLaunch.spec(provider: "DeepSeek", model: "") == "deepseek:deepseek-flash")
         #expect(BrainLaunch.provider(named: "Demo").keyAccount == nil)
     }
@@ -42,6 +42,35 @@ import Testing
         #expect(BrainLaunch.childEnvironment(base: [:], keys: [:])["FREEFALL_APP_KEYS"] == "")
         // Every Keychain account is a key name that is stripped when inherited.
         #expect(BrainLaunch.keyAccounts.allSatisfy { BrainLaunch.isInheritedAPIKeyEnv($0) })
+    }
+
+    @Test func customEndpointIsAnOpenAICompatibleHTTPAddress() {
+        #expect(BrainLaunch.provider(named: "Custom API").vendor == "openai-compatible")
+        #expect(BrainLaunch.provider(named: "Custom API").keyAccount == "OPENAI_COMPATIBLE_API_KEY")
+        #expect(BrainLaunch.provider(named: "Custom API").keyOptional)
+        #expect(!BrainLaunch.provider(named: "OpenAI").keyOptional)
+        #expect(BrainLaunch.spec(provider: "Custom API", model: " local-model ") == "openai-compatible:local-model")
+        #expect(BrainLaunch.endpointEnvironment(provider: "Custom API", model: "m", baseURL: " https://gw.example/v1 ")
+            == ["FREEFALL_OPENAI_COMPATIBLE_BASE_URL": "https://gw.example/v1"])
+        #expect(BrainLaunch.endpointEnvironment(provider: "Custom API", model: "m", baseURL: "  ").isEmpty)
+        #expect(BrainLaunch.endpointEnvironment(provider: "OpenAI", model: "m", baseURL: "https://gw.example/v1").isEmpty)
+        // A loopback http server or an https gateway is accepted; an empty URL,
+        // an empty model, cleartext off this Mac and credentials in the URL are not.
+        #expect(BrainLaunch.endpointProblem(provider: "Custom API", model: "m", baseURL: "http://127.0.0.1:8000/v1") == nil)
+        #expect(BrainLaunch.endpointProblem(provider: "Custom API", model: "m", baseURL: "https://gw.example/v1") == nil)
+        #expect(BrainLaunch.endpointProblem(provider: "Custom API", model: "m", baseURL: "") != nil)
+        #expect(BrainLaunch.endpointProblem(provider: "Custom API", model: " ", baseURL: "https://gw.example/v1") != nil)
+        #expect(BrainLaunch.endpointProblem(provider: "Custom API", model: "m", baseURL: "http://10.0.0.2:8000/v1") != nil)
+        #expect(BrainLaunch.endpointProblem(provider: "Custom API", model: "m", baseURL: "https://a:b@gw.example/v1") != nil)
+        #expect(BrainLaunch.endpointProblem(provider: "OpenAI", model: "", baseURL: "") == nil)
+    }
+
+    @Test func customEndpointEnvironmentReachesTheBrainButNeverAsAKey() {
+        let env = BrainLaunch.childEnvironment(base: ["OPENAI_API_KEY": "inherited"], keys: [:],
+                                               environment: ["FREEFALL_OPENAI_COMPATIBLE_BASE_URL": "https://gw.example/v1",
+                                                             "OPENAI_API_KEY": "leak"])
+        #expect(env["FREEFALL_OPENAI_COMPATIBLE_BASE_URL"] == "https://gw.example/v1")
+        #expect(env["OPENAI_API_KEY"] == nil)
     }
 
     @Test func ownerTokenIsFreshAndOnlyInTheChildEnvironment() {

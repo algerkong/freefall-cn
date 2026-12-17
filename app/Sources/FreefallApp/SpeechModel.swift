@@ -123,7 +123,7 @@ struct SpeechRecognitionSection: View {
             Picker("Understand speech with", selection: $state.speechModel) {
                 Text("Cloud").tag("")
                 ForEach(LocalSpeechModel.all.filter { models.state($0.id) == .ready || $0.id == state.speechModel }) {
-                    Text($0.name + " (on this Mac)").tag($0.id)
+                    Text(L10n.t("%@ (on this Mac)", $0.name)).tag($0.id)
                 }
             }
             Text(note).font(T.callout).foregroundStyle(P.ink2)

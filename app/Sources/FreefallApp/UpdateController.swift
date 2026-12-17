@@ -229,8 +229,7 @@ final class UpdateController: NSObject {
 
     func install(_ s: UpdateInstaller.Staged) {
         guard !appURL.path.contains("/AppTranslocation/") else {
-            return fail("macOS is running Freefall from a temporary copy. Move Freefall to Applications, open it "
-                        + "from there, then check again.", releases: nil)
+            return fail(L10n.t("macOS is running Freefall from a temporary copy. Move Freefall to Applications, open it from there, then check again."), releases: nil)
         }
         phase = .installing
         state.session?.close()

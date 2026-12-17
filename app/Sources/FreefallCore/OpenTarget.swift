@@ -48,6 +48,10 @@ public enum OpenTarget: Equatable, Sendable {
         "home": "", "home folder": "", "desktop": "Desktop", "documents": "Documents", "downloads": "Downloads",
         "pictures": "Pictures", "music": "Music", "movies": "Movies", "public": "Public",
         "applications": "/Applications",
+        // Chinese spoken names for the same home folders ("打开 下载").
+        "主目录": "", "个人文件夹": "", "桌面": "Desktop", "文稿": "Documents", "文档": "Documents",
+        "下载": "Downloads", "图片": "Pictures", "照片": "Pictures", "音乐": "Music", "影片": "Movies",
+        "视频": "Movies", "电影": "Movies", "公共": "Public", "应用程序": "/Applications",
     ]
 
     public static func appDirectories(home: String) -> [String] {

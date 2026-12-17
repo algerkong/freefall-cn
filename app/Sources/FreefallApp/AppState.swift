@@ -152,6 +152,10 @@ final class AppState: ObservableObject {
         }
     }
     @Published var brainURL: String { didSet { defaults.set(brainURL, forKey: "brainURL") } }
+    /// Base URL for the Custom API provider (any OpenAI-compatible HTTP
+    /// endpoint). Stored in the app, sent to the brain it starts as
+    /// FREEFALL_OPENAI_COMPATIBLE_BASE_URL (never in arguments or logs).
+    @Published var customBaseURL: String { didSet { defaults.set(customBaseURL, forKey: "customBaseURL") } }
     /// Interface language (Settings > General): follows the system by default.
     @Published var language: AppLanguage {
         didSet {
@@ -471,6 +475,7 @@ final class AppState: ObservableObject {
         }
         mode = InputMode(rawValue: d.string(forKey: "mode") ?? "") ?? .background
         brainURL = d.string(forKey: "brainURL") ?? Freefall.defaultBrainURL
+        customBaseURL = d.string(forKey: "customBaseURL") ?? ""
         if let saved = d.string(forKey: "provider") {
             provider = saved
             model = d.string(forKey: "model") ?? BrainLaunch.provider(named: saved).defaultModel
@@ -615,16 +620,33 @@ final class AppState: ObservableObject {
         return try? String(contentsOf: config, encoding: .utf8)
     }
 
-    /// A vendor's custom base URL as the brain will read it (environment, then
-    /// its config file); nil for the company's own API. The onboarding key
-    /// check sends the key there, as the brain will.
+    /// A vendor's custom base URL as the brain will read it (the app's
+    /// Custom API setting, then the environment, then its config file); nil
+    /// for the company's own API. The onboarding key check sends the key
+    /// there, as the brain will.
     func brainBaseURL(vendor: String) -> String? {
-        Disclosure.baseURL(vendor: vendor, env: ProcessInfo.processInfo.environment, configText: brainConfigText)
+        let trimmed = customBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        if vendor.lowercased() == BrainLaunch.customVendor, !trimmed.isEmpty { return trimmed }
+        return Disclosure.baseURL(vendor: vendor, env: ProcessInfo.processInfo.environment, configText: brainConfigText)
+    }
+
+    /// What is wrong with the Custom API endpoint (Base URL or model), in
+    /// plain words; nil when it is ready or another provider is selected.
+    var customEndpointProblem: String? {
+        BrainLaunch.endpointProblem(provider: provider, model: model, baseURL: customBaseURL,
+                                    allowCleartext: ProcessInfo.processInfo.environment["FREEFALL_ALLOW_CLEARTEXT_BASE_URL"] == "1")
+    }
+
+    /// Environment overrides for the brain this app starts (currently the
+    /// Custom API Base URL). Keys never go here: they come from the Keychain.
+    var brainEnvironment: [String: String] {
+        BrainLaunch.endpointEnvironment(provider: provider, model: model, baseURL: customBaseURL)
     }
 
     /// Who receives per-app notes (the planner only), named like the disclosure.
     var notesRecipient: String? {
-        Disclosure.notesRecipient(provider: provider, model: model, localBaseURL: localBaseURL)
+        Disclosure.notesRecipient(provider: provider, model: model, localBaseURL: localBaseURL,
+                                  customBaseURL: brainBaseURL(vendor: BrainLaunch.customVendor))
     }
 
     var disclosureText: String {
@@ -733,8 +755,8 @@ final class AppState: ObservableObject {
     /// Plain-words check before a real run: does the picked provider have a key?
     var missingKey: String? {
         let p = BrainLaunch.provider(named: provider)
-        guard let account = p.keyAccount, !KeychainStore.has(account: account) else { return nil }
-        return "\(p.name) needs a key. Paste it in Settings > Models."
+        guard let account = p.keyAccount, !p.keyOptional, !KeychainStore.has(account: account) else { return nil }
+        return L10n.t("%@ needs a key. Paste it in Settings > Models.", L10n.t(p.name))
     }
 
     var current: TaskRecord? { tasks.first { $0.state == "active" } }
@@ -776,6 +798,13 @@ final class AppState: ObservableObject {
                                                        sessionOpen: false) {
             status = .off
             failPending(L10n.t("The first look needs Freefall to start its own brain on this Mac (Settings > Brain)."))
+            return
+        }
+        if !firstLook, let problem = customEndpointProblem {
+            status = .unreachable(problem)
+            brainNote = problem
+            failPending(problem)
+            endLiveWithoutSession()
             return
         }
         status = .connecting
@@ -822,7 +851,7 @@ final class AppState: ObservableObject {
         let accounts = self.brainAccounts
         let read = self.brainKeys
         self.brain.ensure(brainURL: url, providerSpec: self.brainProviderSpec, arguments: self.brainArguments,
-                          keys: { read(accounts) }, done: done)
+                          environment: self.brainEnvironment, keys: { read(accounts) }, done: done)
     }
 
     /// No session can open (the brain did not start, for example after a
@@ -1071,7 +1100,7 @@ final class AppState: ObservableObject {
     /// the picked model, or the scripted Demo model when no key is set.
     func runDemo() {
         if let missing = missingKey {
-            demo = .failed(missing + " Or go back and pick the Demo model.")
+            demo = .failed(L10n.t("%@ Or go back and pick the Demo model.", missing))
             return
         }
         demo = .running
@@ -1084,10 +1113,11 @@ final class AppState: ObservableObject {
     }
 
     /// The first value moment, before any key: an instant command in a dry
-    /// run. The brain matches "scroll down" before any model call, so it
-    /// works with no model key and makes no network call.
+    /// run. The brain matches it before any model call, so it works with no
+    /// model key and makes no network call. In Chinese the example and the
+    /// command are 向下滚动, which src/freefall/instant.py matches too.
     var demoInstant = false
-    static let instantDemoText = "scroll down"
+    static var instantDemoText: String { L10n.t("scroll down") }
 
     func runInstantDemo() {
         demo = .running
@@ -1334,7 +1364,7 @@ final class AppState: ObservableObject {
             return
         }
         live = true
-        liveDetail = "Starting"
+        liveDetail = L10n.t("Starting")
         if let session, status == .connected { session.startLive(provider: LiveProviders.forApp(liveProvider)) } else if status != .connecting { connect() }
         overlay.model.set(state: .listening)
     }

@@ -703,13 +703,16 @@ public struct ErrorEvent: Codable, Equatable, Sendable {
 }
 
 public enum Freefall {
-    public static let version = "0.3.1"
+    public static let version = "0.3.2"
     public static let clientName = "Freefall.app/0.3"
     /// Value put in kCGEventSourceUserData on every event Freefall posts, so the
     /// listen-only tap can tell agent input from user input. Same as the Python core.
     public static let eventTag: Int64 = 0x05C7_D1FE
     public static let defaultBrainURL = "ws://127.0.0.1:8765/v1/session"
     public static let capabilities = ["ax.query", "ax.elements", "live", "voice.out"]
-    /// Instant commands that need no model or key (src/freefall/instant.py).
-    public static let instantExamples = ["scroll down", "next tab", "zoom in", "open Safari", "again"]
+    /// Instant commands that need no model or key (src/freefall/instant.py),
+    /// translated in the interface language so the examples can be spoken as shown.
+    public static var instantExamples: [String] {
+        ["scroll down", "next tab", "zoom in", "open Safari", "again"].map { L10n.t($0) }
+    }
 }

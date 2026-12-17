@@ -197,12 +197,29 @@ struct SettingsView: View {
                     Picker("", selection: Binding(get: { state.provider }, set: { name in
                         state.provider = name
                         state.model = ModelChoice.preselectedModel(provider: name)
+                        if let account = BrainLaunch.provider(named: name).keyAccount, account != keyAccount {
+                            keyAccount = account
+                            keyDraft = KeychainDraft()
+                        }
                         state.brainSettingsChanged()
                     })) {
-                        ForEach(BrainLaunch.providers, id: \.name) { Text($0.name).tag($0.name) }
-                    }.labelsHidden().frame(width: 110)
-                    TextField("", text: $state.model).font(T.mono).textFieldStyle(.roundedBorder).frame(width: 130)
+                        ForEach(BrainLaunch.providers, id: \.name) { Text(L10n.t($0.name)).tag($0.name) }
+                    }.labelsHidden().frame(width: 130)
+                    TextField(state.provider == "Custom API" ? L10n.t("Model id") : "", text: $state.model)
+                        .font(T.mono).textFieldStyle(.roundedBorder).frame(width: 150)
                         .onSubmit { state.brainSettingsChanged() }
+                }
+            }
+            if state.provider == "Custom API" {
+                LabeledContent("Base URL") {
+                    TextField("http://127.0.0.1:8000/v1", text: $state.customBaseURL).font(T.mono)
+                        .textFieldStyle(.roundedBorder).frame(width: 260)
+                        .onSubmit { state.brainSettingsChanged() }
+                }
+                Text("Any OpenAI-compatible HTTP endpoint (OpenAI, DeepSeek, local vLLM/LM Studio, a gateway). The model is the id that endpoint serves. http:// is allowed only on this Mac; use https:// elsewhere. Press Return to apply.")
+                    .font(T.callout).foregroundStyle(P.ink2).fixedSize(horizontal: false, vertical: true)
+                if let problem = state.customEndpointProblem {
+                    Text(problem).font(T.callout).foregroundStyle(P.cutaway).fixedSize(horizontal: false, vertical: true)
                 }
             }
             ModelPicksNote(provider: state.provider, model: state.model)
@@ -244,7 +261,7 @@ struct SettingsView: View {
                     }
                 } else {
                     HStack {
-                        SecureField("Paste the key", text: $keyDraft.value)
+                        SecureField(L10n.t("Paste the key"), text: $keyDraft.value)
                         Button("Save") {
                             if keyDraft.save(using: { KeychainStore.save($0, account: keyAccount) }) {
                                 state.keySaved(account: keyAccount)
@@ -255,6 +272,11 @@ struct SettingsView: View {
                 if keyDraft.saveFailed { Text("Could not save to Keychain. Try again.").foregroundStyle(.red) }
                 Text("Keys stay in your login Keychain. Freefall hands the selected model's key (and the OpenAI key, for voice) only to the brain it starts on this Mac, as that process's environment: never over the network, never to files or logs. Saving a key or changing the model restarts that brain. A brain you start yourself, or a remote one, uses its own environment.")
                     .font(T.callout).foregroundStyle(P.ink2)
+            }
+        }
+        .onAppear {
+            if let account = BrainLaunch.provider(named: state.provider).keyAccount, account != keyAccount {
+                keyAccount = account
             }
         }
     }
@@ -276,8 +298,8 @@ struct SettingsView: View {
                 }
                 Text(state.sendingText + ".").font(T.callout).foregroundStyle(P.ink2)
                 Text(state.captureMode == .screen
-                     ? "Every window on the display you are using streams to the model while Freefall runs, plus your voice and the text of the app you are using."
-                     : "Only that app's windows are sent; everything else is blacked out, and Freefall reads and acts in that app only.")
+                     ? L10n.t("Every window on the display you are using streams to the model while Freefall runs, plus your voice and the text of the app you are using.")
+                     : L10n.t("Only that app's windows are sent; everything else is blacked out, and Freefall reads and acts in that app only."))
                     .font(T.callout).foregroundStyle(P.ink2)
                 if state.companion.memoryEnabled {
                     Text(state.shownRecipients.isEmpty ? Disclosure.memoryLocal : Disclosure.memorySent)
@@ -303,7 +325,7 @@ struct SettingsView: View {
                     PermissionsModel.open("Privacy_Accessibility")
                 }
                 if let note = ControlPermission.note() {
-                    Text(note).font(T.callout).foregroundStyle(P.ink2)
+                    Text(L10n.t(note)).font(T.callout).foregroundStyle(P.ink2)
                 }
                 if let stale = InputReadiness.staleGrantNote(granted) {
                     Text(stale).font(T.callout).foregroundStyle(P.ink2)
@@ -329,10 +351,10 @@ struct SettingsView: View {
     }
 
     func permissionRow(_ name: String, _ ok: Bool, button: String = "Open", action: @escaping () -> Void) -> some View {
-        LabeledContent(name) {
+        LabeledContent(L10n.t(name)) {
             HStack {
                 Image(systemName: ok ? "checkmark.circle.fill" : "circle").foregroundStyle(ok ? P.landed : P.ink3)
-                Button(button, action: action)
+                Button(L10n.t(button), action: action)
             }
         }
     }
@@ -449,10 +471,10 @@ struct SettingsView: View {
                 }
                 .disabled(!state.voiceOn)
                 Text(state.voiceEngine == .system
-                     ? "Spoken on this Mac: no key, nothing leaves your computer. The talk keys or Esc stop it at once."
+                     ? L10n.t("Spoken on this Mac: no key, nothing leaves your computer. The talk keys or Esc stop it at once.")
                      : (KeychainStore.has(account: "OPENAI_API_KEY")
-                        ? "Each reply's text goes to OpenAI with your OpenAI key and plays as it streams. The talk keys or Esc stop it at once."
-                        : "Needs an OpenAI key (Settings > Models). Until then replies are spoken on this Mac."))
+                        ? L10n.t("Each reply's text goes to OpenAI with your OpenAI key and plays as it streams. The talk keys or Esc stop it at once.")
+                        : L10n.t("Needs an OpenAI key (Settings > Models). Until then replies are spoken on this Mac.")))
                     .font(T.callout).foregroundStyle(P.ink2)
             }
         }
@@ -544,7 +566,7 @@ struct SettingsView: View {
                 Text("Choose a running app").tag("")
                 ForEach(appNotes.choices, id: \.self) { Text($0).tag($0) }
             }
-            TextField("Note", text: $noteText, prompt: Text("One line, up to 200 characters"))
+            TextField(L10n.t("Note"), text: $noteText, prompt: Text("One line, up to 200 characters"))
             Button("Add note") {
                 appNotes.add(app: noteApp, note: noteText) { ok in if ok { noteText = "" } }
             }

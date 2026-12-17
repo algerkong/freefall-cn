@@ -539,6 +539,23 @@ ollama = "http://127.0.0.1:12345/v1"
 
 Replace the example URL with your gateway URL; for a gateway on another host, use HTTPS. The key goes only to that address, and `openai-compatible:<model>` keeps its own `OPENAI_COMPATIBLE_API_KEY`. To read the key from another variable, name it under `[keys]`, for example `ollama = "OPENAI_COMPATIBLE_API_KEY"`. The brain Freefall.app starts gets only the keys saved in the app, which has no Ollama key field yet: use a brain you start yourself and turn off "Start the brain automatically" in Settings > Brain.
 
+**How do I use a custom HTTP endpoint or my own gateway?** In the app open Settings > Models, set Provider and model to **Custom API**, and fill in:
+
+- **Base URL**: any OpenAI-compatible HTTP endpoint, for example `https://your-gateway/v1` or a local server `http://127.0.0.1:8000/v1` (`http://` is allowed only on this Mac; use HTTPS elsewhere, and no username or password in the URL).
+- **Model id**: the model name that endpoint serves, for example `gpt-4o-mini`.
+- **API key** (optional): for authenticated servers, pick `OPENAI_COMPATIBLE_API_KEY` under API keys and paste the key; it is kept in the login Keychain and only handed to the brain process the app starts. Local or keyless servers can leave it empty.
+
+The Base URL reaches the app's brain as `FREEFALL_OPENAI_COMPATIBLE_BASE_URL`; requests go to `<base URL>/chat/completions`, and screen frames and voice are sent to that address (a non-loopback address is named in the disclosure before sharing starts). You can also configure it without the app in `~/.config/freefall/config.toml`:
+
+```toml
+[base_urls]
+openai-compatible = "https://your-gateway/v1"
+```
+
+and run with `--provider openai-compatible:<model>`.
+
+**Can I speak instant commands in Chinese?** Yes. The no-model, no-key instant commands also understand Simplified Chinese: `向下滚动`, `向上滚动 3 格`, `向下滚动一页`/`半页`, `向下翻页`, `下一页`/`上一页`, `下一个标签页`, `放大`/`缩小`, `打开 Safari`, `打开下载文件夹`, `输入你好`, `点击`/`双击`/`右击`, `再滚一点`/`再来一次`/`继续滚动`, plus `查找`, `返回`, `刷新`, `新建标签页` in browsers and `撤销` everywhere. A phrase that reads like a task (with "并"/"然后") still goes to the model. Pick Chinese under Settings > Voice > Language for speech to text.
+
 **What leaves my Mac?** Your whole screen while Freefall runs (or one app's windows in Private mode), your voice while you hold the talk shortcut (⌃Space by default) or while Live is on, and the text of the app you are using, sent to the providers you picked. See [What leaves your computer](#what-leaves-your-computer). There is no telemetry. Pick a local model if nothing should leave the machine.
 
 **Will it take over my mouse?** Only in Drive mode, which you have to allow in Settings. Dry-run posts nothing, and Background acts in your apps while your pointer stays put. Esc twice stops everything in every mode.

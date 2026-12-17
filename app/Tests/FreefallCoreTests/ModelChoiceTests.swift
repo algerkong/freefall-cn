@@ -47,6 +47,12 @@ import Testing
         #expect(offer?.note.contains("Settings > Models") == true)
     }
 
+    @Test func customAPIWithoutAKeyDoesNotAskForOne() {
+        #expect(!ModelChoice.needsRealModel(provider: "Custom API", keySaved: noKeys))
+        #expect(ModelChoice.offer(provider: "Custom API", chatgpt: .signedOut, keySaved: noKeys) == nil)
+        #expect(ModelChoice.needsRealModel(provider: "OpenAI", keySaved: noKeys))
+    }
+
     @Test func aWorkingModelGetsNoOffer() {
         #expect(ModelChoice.offer(provider: "OpenAI", chatgpt: .chatgpt, keySaved: { $0 == "OPENAI_API_KEY" }) == nil)
         #expect(ModelChoice.offer(provider: ChatGPTPlan.providerName, chatgpt: .chatgpt, keySaved: noKeys) == nil)

@@ -30,7 +30,7 @@ public enum ModelChoice {
     public static func needsRealModel(provider name: String, keySaved: (String) -> Bool) -> Bool {
         let p = BrainLaunch.provider(named: name)
         if p.scripted { return true }
-        if let account = p.keyAccount { return !keySaved(account) }
+        if let account = p.keyAccount, !p.keyOptional { return !keySaved(account) }
         return false
     }
 
@@ -87,8 +87,11 @@ public enum ModelChoice {
         return names.first { n in visionHints.contains { n.lowercased().contains($0) } }
     }
 
-    /// Providers with a key, in the Settings order.
-    static var keyedProviders: [BrainLaunch.Provider] { BrainLaunch.providers.filter { $0.keyAccount != nil } }
+    /// Providers with a key, in the Settings order. A custom endpoint needs
+    /// its Base URL and model set by hand, so it is never picked automatically.
+    static var keyedProviders: [BrainLaunch.Provider] {
+        BrainLaunch.providers.filter { $0.keyAccount != nil && !$0.keyOptional }
+    }
 
     /// The model a new user starts on (same rule as first_model.pick):
     /// 1. Providers with a key whose benchmark best overall passed every

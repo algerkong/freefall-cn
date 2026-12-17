@@ -419,7 +419,7 @@ struct OnboardingView: View {
         HStack(spacing: 12) {
             Image(systemName: p.icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(OB.ink2)
                 .frame(width: 28).accessibilityHidden(true)
-            Text(p.name).font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
+            Text(L10n.t(p.name)).font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
             Spacer()
             OBStatusTag(on: true, onText: "Allowed")
         }
@@ -427,7 +427,7 @@ struct OnboardingView: View {
         .background(RoundedRectangle(cornerRadius: 12).fill(OB.card))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(OB.ok, lineWidth: 1.5))
         .accessibilityElement(children: .ignore)
-        .obLabel(L10n.t("%@: allowed", p.name))
+        .obLabel(L10n.t("%@: allowed", L10n.t(p.name)))
     }
 
     func permissionRow(_ i: Int, current: Bool) -> some View {
@@ -440,18 +440,18 @@ struct OnboardingView: View {
                 .background(RoundedRectangle(cornerRadius: 10).fill(OB.surface))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(p.name).font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
+                Text(L10n.t(p.name)).font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
                 Text(p.why).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
                 if isMic, let note = micNote { Text(note).font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink) }
                 if i == 0, let note = ControlPermission.note() {
-                    Text(note).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+                    Text(L10n.t(note)).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 8)
             OBStatusTag(on: false, onText: "Allowed", offText: current ? "Next" : "Not yet")
                 .accessibilityElement(children: .ignore)
-                .obLabel(L10n.t("%@: not allowed yet", p.name))
+                .obLabel(L10n.t("%@: not allowed yet", L10n.t(p.name)))
             Button(button) {
                 if isMic {
                     Task { await mic.resolve { PermissionsModel.open(p.pane) } }

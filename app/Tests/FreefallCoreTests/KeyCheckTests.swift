@@ -8,7 +8,7 @@ import Testing
 /// The key check before saving: request shape and verdicts, with a stub network.
 @Suite struct KeyCheckTests {
     @Test func everyKeyProviderHasAFreeCheckWithTheKeyInAHeader() throws {
-        for p in BrainLaunch.providers where p.keyAccount != nil {
+        for p in BrainLaunch.providers where p.keyAccount != nil && !p.keyOptional {
             let r = try #require(KeyCheck.request(provider: p.name, key: " sk-test \n"), "\(p.name) has no check")
             #expect(r.httpMethod == "GET")
             #expect(r.url?.scheme == "https")
@@ -19,6 +19,13 @@ import Testing
         }
         #expect(KeyCheck.request(provider: "Local", key: "x") == nil)
         #expect(KeyCheck.request(provider: "OpenAI", key: "   ") == nil)
+        // A custom endpoint is checked only against its own Base URL.
+        let custom = try #require(KeyCheck.request(provider: "Custom API", key: " sk-test \n",
+                                                   baseURL: "https://gw.example/v1"))
+        #expect(custom.url?.absoluteString == "https://gw.example/v1/models")
+        #expect(custom.value(forHTTPHeaderField: "Authorization") == "Bearer sk-test")
+        #expect(KeyCheck.request(provider: "Custom API", key: "sk-test") == nil)
+        #expect(KeyCheck.vendor(provider: "Custom API") == "openai-compatible")
     }
 
     @Test func verdicts() async {

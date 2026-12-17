@@ -15,10 +15,13 @@ extension OnboardingView {
     static let manualProviders: [(value: String, title: String)] = [
         ("OpenAI", "OpenAI"), ("Anthropic", "Anthropic"), ("Gemini", "Gemini"),
         ("OpenRouter", "OpenRouter"), ("DeepSeek", "DeepSeek"), ("Local", "Ollama"),
+        ("Custom API", "Custom API"),
     ]
 
     var chosen: BrainLaunch.Provider { BrainLaunch.provider(named: state.provider) }
-    var hasKey: Bool { chosen.keyAccount.map { state.keyIsSaved($0) } ?? true }
+    var hasKey: Bool { chosen.keyOptional || (chosen.keyAccount.map { state.keyIsSaved($0) } ?? true) }
+    /// A key is stored in the Keychain for the chosen provider.
+    var keySaved: Bool { chosen.keyAccount.map { state.keyIsSaved($0) } ?? false }
 
     var checkingAccounts: Bool { state.agentAccounts.isEmpty || state.agentAccounts.values.contains(.checking) }
     var signedInCLIs: [AgentCLI] { AgentAccounts.signedIn(state.agentAccounts) }
@@ -37,7 +40,8 @@ extension OnboardingView {
         let model = provider == state.provider ? state.model : ModelChoice.preselectedModel(provider: provider)
         let r = Disclosure.recipients(provider: provider, model: model, liveProvider: nil,
                                       openAIKey: state.keyIsSaved("OPENAI_API_KEY"),
-                                      localBaseURL: state.localBaseURL, voiceLocal: state.voiceStaysLocal)
+                                      localBaseURL: state.localBaseURL, voiceLocal: state.voiceStaysLocal,
+                                      baseURL: { state.brainBaseURL(vendor: $0) })
         return r.isEmpty ? L10n.t("Data stays on this Mac") : L10n.t("Data goes to %@", Disclosure.list(r))
     }
 
@@ -122,7 +126,7 @@ extension OnboardingView {
                 Button("Check again") { state.checkAgentAccounts() }
                     .buttonStyle(OBTextButton(accent: true))
                     .disabled(checkingAccounts && !state.agentAccounts.isEmpty)
-                    .obControl("Check again", hint: "Asks the Codex, Claude and Antigravity command line tools again whether they are signed in")
+                    .obControl(L10n.t("Check again"), hint: L10n.t("Asks the Codex, Claude and Antigravity command line tools again whether they are signed in"))
             }
             if checkingAccounts {
                 HStack(spacing: 8) {
@@ -220,16 +224,21 @@ extension OnboardingView {
                     .labelStyle(.titleAndIcon)
             }
             .buttonStyle(OBTextButton())
-            .obControl("Configure manually", hint: "An API key, kept in the Keychain, or a model running on this Mac",
-                       value: showManual ? "Open" : "Closed")
+            .obControl(L10n.t("Configure manually"), hint: L10n.t("An API key, kept in the Keychain, or a model running on this Mac"),
+                       value: showManual ? L10n.t("Open") : L10n.t("Closed"))
             if showManual {
                 VStack(alignment: .leading, spacing: 10) {
-                    OBSegments(label: L10n.t("Provider"), options: Self.manualProviders,
+                    OBSegments(label: L10n.t("Provider"),
+                               options: Self.manualProviders.map { (value: $0.value,
+                                   title: $0.value == "Custom API" ? L10n.t("Custom API") : $0.title) },
                                selection: Binding(get: { state.provider }, set: { pick($0) }))
                     if Self.manualProviders.contains(where: { $0.value == state.provider }) {
                         if state.provider == "Local" {
                             Text(BrainLaunch.localPullHint(model: state.model))
                                 .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+                        } else if state.provider == "Custom API" {
+                            customBaseRow
+                            keyRow
                         } else {
                             keyRow
                         }
@@ -248,13 +257,28 @@ extension OnboardingView {
         }
     }
 
+    @ViewBuilder var customBaseRow: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                Text("Base URL").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
+                TextField("http://127.0.0.1:8000/v1", text: $state.customBaseURL)
+                    .textFieldStyle(.roundedBorder).font(T.mono)
+                    .onSubmit { state.brainSettingsChanged() }
+                    .obControl(L10n.t("Base URL"), hint: L10n.t("Any OpenAI-compatible HTTP endpoint, for example http://127.0.0.1:8000/v1 or https://your-gateway/v1"))
+            }
+            if let problem = state.customEndpointProblem {
+                Text(problem).font(.caption).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
     @ViewBuilder var keyRow: some View {
         if let account = chosen.keyAccount {
             HStack(spacing: 10) {
-                if hasKey && !keyDraft.replacing {
+                if keySaved && !keyDraft.replacing {
                     OBStatusTag(on: true, onText: keyCheck == .done(.notVerified) ? "Key saved, not verified" : "Key saved in Keychain")
                     Button("Replace") { keyDraft.beginReplacement(); keyCheck = .idle }.buttonStyle(OBTextButton(accent: true))
-                        .obControl("Replace key", hint: "Paste a new \(chosen.name) key")
+                        .obControl(L10n.t("Replace key"), hint: L10n.t("Paste a new %@ key", L10n.t(chosen.name)))
                 } else {
                     Group {
                         if isStatic {
@@ -269,7 +293,7 @@ extension OnboardingView {
                     Button(keyCheck == .checking ? L10n.t("Checking") : L10n.t("Check and save"), action: checkAndSaveKey)
                         .buttonStyle(OBSecondaryButton())
                         .disabled(!keyDraft.canSave || keyCheck == .checking)
-                        .obControl("Check and save key", hint: "Asks \(chosen.name) whether the key works (a free request, no screenshot), then saves it to the login Keychain")
+                        .obControl(L10n.t("Check and save key"), hint: L10n.t("Asks %@ whether the key works (a free request, no screenshot), then saves it to the login Keychain", L10n.t(chosen.name)))
                 }
             }
             if case .done(let verdict) = keyCheck {
@@ -281,7 +305,7 @@ extension OnboardingView {
                     if (verdict == .unreachable || verdict == .refused) && keyDraft.canSave {
                         Button("Save without checking") {
                             saveKey()
-                            if hasKey { keyCheck = .done(.notVerified) }
+                            if keySaved { keyCheck = .done(.notVerified) }
                         }
                         .buttonStyle(OBTextButton(accent: true))
                             .obControl("Save without checking", hint: "Saves the key to the login Keychain without asking \(chosen.name)")
@@ -292,8 +316,13 @@ extension OnboardingView {
                 Label("Could not save to Keychain. Try again.", systemImage: "exclamationmark.triangle.fill")
                     .font(.callout).foregroundStyle(OB.ink)
             }
-            Text(L10n.t("Get one at %@. Kept as %@ in your login Keychain.", L10n.t(chosen.keyHint), account))
-                .font(.callout).foregroundStyle(OB.ink2)
+            if chosen.keyOptional {
+                Text(L10n.t("The API key is optional for Custom API. If you use one it is saved as %@ in your login Keychain.", account))
+                    .font(.callout).foregroundStyle(OB.ink2)
+            } else {
+                Text(L10n.t("Get one at %@. Kept as %@ in your login Keychain.", L10n.t(chosen.keyHint), account))
+                    .font(.callout).foregroundStyle(OB.ink2)
+            }
         }
     }
 
@@ -309,7 +338,9 @@ extension OnboardingView {
                         .onSubmit { state.applyBrainSettings() }  // as in Settings: a running brain picks it up
                 }
             }
-            .obControl("Model name", hint: "The model id for \(chosen.name). The default is fine.")
+            .obControl(L10n.t("Model name"), hint: chosen.keyOptional
+                       ? L10n.t("The model id your endpoint serves, for example gpt-4o-mini or your server's model name.")
+                       : L10n.t("The model id for %@. The default is fine.", chosen.name))
         }
     }
 

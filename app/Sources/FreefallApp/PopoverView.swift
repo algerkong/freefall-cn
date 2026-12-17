@@ -173,8 +173,8 @@ struct PopoverView: View {
                 .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(state.listening ? "Stop listening" : "Talk")
-            .help("Talk: hold \(state.companion.talk.display)")
+            .accessibilityLabel(state.listening ? L10n.t("Stop listening") : L10n.t("Talk"))
+            .help(L10n.t("Talk: hold %@", state.companion.talk.display))
             TextField("Ask Freefall to do something", text: $state.draft)
                 .textFieldStyle(.plain)
                 .font(T.body)
@@ -197,7 +197,7 @@ struct PopoverView: View {
             Keycap(text: state.companion.talk.display)
             Text("to talk from any app").font(T.caption).foregroundStyle(P.ink2)
             Spacer(minLength: 4)
-            Text("Instant: \u{201C}scroll down\u{201D}").font(T.caption).foregroundStyle(P.ink3).lineLimit(1)
+            Text(L10n.t("Instant: “%@”", AppState.instantDemoText)).font(T.caption).foregroundStyle(P.ink3).lineLimit(1)
                 .help(L10n.t("Instant commands need no model: %@", Freefall.instantExamples.joined(separator: ", ")))
         }
         .accessibilityElement(children: .combine)
@@ -269,7 +269,7 @@ struct PopoverView: View {
                 Button("Copy") { state.copyAnswer() }.buttonStyle(SecondaryButton())
                 if !state.answerIsProblem {  // an error is for reading, never for typing into an app
                     Button("Insert") { state.insertAnswer() }.buttonStyle(SecondaryButton())
-                        .help("Types the answer into the field you were in, through the safety checks, in the current mode.")
+                        .help(L10n.t("Types the answer into the field you were in, through the safety checks, in the current mode."))
                 } else {
                     Button("Copy a report") { state.copyReport() }.buttonStyle(SecondaryButton())
                         .help(DiagnosticReport.contents)
@@ -301,7 +301,7 @@ struct PopoverView: View {
                             .overlay(Capsule().stroke(P.hairlineStrong, lineWidth: 0.5))
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Stop task")
+                        .accessibilityLabel(L10n.t("Stop task"))
                     }
                     .padding(.bottom, 8)
                     ZStack(alignment: .topLeading) {

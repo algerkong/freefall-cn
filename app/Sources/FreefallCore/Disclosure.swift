@@ -61,7 +61,8 @@ public enum Disclosure {
     ]
     /// Servers the user runs: named only when their address is not loopback.
     private static let selfHosted: [String: String] = [
-        "ollama": "Ollama", "lmstudio": "LM Studio", "vllm": "vLLM", "nemotron": "Nemotron", "openai-compatible": "model",
+        "ollama": "Ollama", "lmstudio": "LM Studio", "vllm": "vLLM", "nemotron": "Nemotron",
+        "openai-compatible": "OpenAI-compatible",
     ]
 
     /// Stands in for the speech-to-text of an older brain that reports its
@@ -83,7 +84,7 @@ public enum Disclosure {
         if offlineSpecs.contains(vendor) { return nil }
         if vendor == "structured" { return recipient(spec: rest, baseURL: baseURL) }  // structured:<provider spec>
         if vendor == "jev" || vendor == "typesafe", rest.lowercased().hasPrefix("openrouter:") { return "OpenRouter" }
-        if let label = selfHosted[vendor] { return remoteServer(baseURL: baseURL(vendor), label: label) }
+        if let label = selfHosted[vendor] { return remoteServer(baseURL: baseURL(vendor), label: L10n.t(label)) }
         guard let company = company(vendor: vendor) else { return vendor }
         if let routed = modelCompany(rest), routed != company { return L10n.t("%@ (%@ model)", company, routed) }
         return company
@@ -112,7 +113,11 @@ public enum Disclosure {
         var out: [String] = []
         func add(_ name: String?) { if let name, !out.contains(name) { out.append(name) } }
         add(plannerName(provider: provider, model: model))
-        if BrainLaunch.provider(named: provider).vendor == "ollama" { add(localServer(baseURL: localBaseURL)) }
+        let plannerVendor = BrainLaunch.provider(named: provider).vendor
+        if plannerVendor == "ollama" { add(localServer(baseURL: localBaseURL)) }
+        if plannerVendor == "openai-compatible" {
+            add(remoteServer(baseURL: baseURL(plannerVendor), label: L10n.t("OpenAI-compatible")))
+        }
         if !voiceLocal, let live = liveProvider, let vendor = live.split(separator: ":").first {
             add(company(vendor: String(vendor)))
         }
@@ -127,7 +132,7 @@ public enum Disclosure {
     static func remoteServer(baseURL: String?, label: String) -> String? {
         guard let raw = baseURL?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
         guard let host = URL(string: raw)?.host, !host.isEmpty else {
-            return L10n.t("the %@ server at %@", label, raw)
+            return isLoopback(host: raw) ? nil : L10n.t("the %@ server at %@", label, raw)
         }
         return isLoopback(host: host) ? nil : L10n.t("the %@ server at %@", label, host)
     }
@@ -249,8 +254,13 @@ public enum Disclosure {
     /// Who receives per-app notes: the planner only (they go into its prompt),
     /// named as in `recipients`; for the Local model, its server when that is
     /// not on this Mac. nil: they stay on this Mac.
-    public static func notesRecipient(provider: String, model: String?, localBaseURL: String?) -> String? {
-        if BrainLaunch.provider(named: provider).vendor == "ollama" { return localServer(baseURL: localBaseURL) }
+    public static func notesRecipient(provider: String, model: String?, localBaseURL: String?,
+                                      customBaseURL: String? = nil) -> String? {
+        let vendor = BrainLaunch.provider(named: provider).vendor
+        if vendor == "ollama" { return localServer(baseURL: localBaseURL) }
+        if vendor == "openai-compatible" {
+            return remoteServer(baseURL: customBaseURL, label: L10n.t("OpenAI-compatible"))
+        }
         return plannerName(provider: provider, model: model)
     }
 

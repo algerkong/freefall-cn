@@ -1,4 +1,4 @@
-"""Instant commands: a small English grammar matched before any model call.
+"""Instant commands: a small English, Chinese and Spanish grammar matched before any model call.
 
     open <app or folder>       -> open "<name>"
     scroll up|down [N]         -> scroll X Y 0 DY   (N notches of 3 lines, default 3)
@@ -17,6 +17,11 @@
     again | a little more      -> within 15 s of a scroll: the same scroll
                                   (a little more: half of it)
     another page | one more page -> the same scroll again within 15 s, else one page down
+
+The same phrases in Simplified Chinese are matched too: 向下滚动 / 向下滚动一页 /
+下一个标签页 / 放大 / 打开 Safari / 输入你好 / 点击 / 双击 / 再滚一点 /
+查找 / 后退 / 刷新 / 新建标签页 / 撤销 / 按下 cmd+t. Anything that reads like
+a task ("向下滚动并点击购买") is refused here and goes to the model.
 
 A match becomes ordinary command lines. The session runs them through the
 safety gate and its mode (dry-run, background, drive) exactly like lines a
@@ -53,10 +58,65 @@ _TASKY = re.compile(
 )
 _ARTICLE = re.compile(r"^(a|an|the|my|some|this|that|new)\b", re.I)
 _OPEN_NAME = re.compile(r"^[\w .'&+~/-]+$")
-_POLITE = re.compile(r"^(?:please\s+|hey\s+freefall[,\s]+|freefall[,\s]+|can you\s+|could you\s+)+", re.I)
+_POLITE = re.compile(
+    r"^(?:please\s+|hey\s+freefall[,\s]+|freefall[,\s]+|can you\s+|could you\s+"
+    r"|请帮我|麻烦帮我|请(?:你)?|麻烦(?:你)?|帮我|嘿[,\s]*freefall[,\s]*|你好[,\s]*freefall[,\s]*)+",
+    re.I,
+)
 # For trailing words (also app, folder and key below), match only the last
 # separator and strip the rest. On a miss, \s+ retries at every space in a run.
-_PLEASE_SUFFIX = re.compile(r"\splease[.!]*$", re.I)
+_PLEASE_SUFFIX = re.compile(r"(?:please|吧|好吗|行吗|谢谢)[.!。！？?]*\s*$", re.I)
+# Chinese words that make a phrase a task for the model instead of an instant
+# command. Kept to multi-character and unambiguous task markers so a dictation
+# like "输入再见" is still text to type.
+_TASKY_ZH = re.compile(
+    r"(?:并|并且|然后|接着|之后|以后|再把|再点击|再输入|再打开|点击|点一下|打开|关闭|"
+    r"发送|发给|告诉|搜索|查找|回复|密码|验证码|什么|帮我|请)"
+)
+_CJK = re.compile(r"[\u3400-\u9fff]")
+# Chinese instant grammar (Simplified). Full-phrase matches only: anything
+# longer, e.g. "向下滚动并点击购买", falls through to the model.
+_ZH_NUM = {"一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+_ZH_SCROLL = re.compile(
+    r"^(?:向|往)?(?P<dir>上|下)\s*(?P<verb>滚动|滚|滑动|滑|翻动|翻)\s*"
+    r"(?:(?P<num>\d{1,2}|[一二两三四五六七八九十])\s*(?P<unit>格|下|次|行|步|页|屏)?)?\s*"
+    r"(?P<tail>一点点|一点|一些|些许|一下|半页|半屏|很多|好多)?$"
+)
+_ZH_PAGE_TURN = re.compile(r"^(?:向|往)?(?P<dir>上|下)翻(?:页|屏)$")
+_ZH_REPEAT = re.compile(
+    r"^(?:继续(?:滚动|滚|翻)?|接着(?:滚动|滚|翻)?|再来(?:一次|一下)?|再(?:滚动|滚|翻|来)(?:一次|一下)?)$"
+)
+_ZH_REPEAT_MORE = re.compile(
+    r"^(?:(?:再|继续|多)(?:向|往)?(?:上|下)?(?:滚动|滚|翻)?(?:一点|一些|一点点|些许)|"
+    r"多滚一点|再多一点|再来一点|再往下一点|再往上一点)$"
+)
+_ZH_REPEAT_PAGE = re.compile(
+    r"^(?:再翻一页|再滚一页|再来一页|再一页|另一页|再翻一屏|再滚一屏|再翻页|再滚屏)$"
+)
+_ZH_PAGE_DIRECT = re.compile(r"^(?:向|往)?(?P<dir>上|下)一(?:页|屏)$")
+_ZH_TAB = re.compile(
+    r"^(?:切换到|切到|去|打开)?(?P<which>下一个|下一|后一个|上一个|上一|前一个)(?:标签页|标签|选项卡)$"
+)
+_ZH_ZOOM = re.compile(r"^(?:页面)?(?P<dir>放大|缩小)(?:页面|一下|一点)?$")
+_ZH_DOUBLE = re.compile(r"^双击(?:这里|它|那个|这个|此处)?(?:一下)?$")
+_ZH_RIGHT = re.compile(r"^(?:右键点击|右击|右键单击|单击右键|点击右键)(?:这里|它|那个|这个|此处)?$")
+_ZH_SINGLE = re.compile(
+    r"^(?:(?:点击(?:一下)?|单击(?:一下)?|点一下)(?:这里|它|那个|这个|此处)?|点(?:这里|它|那个|这个|此处))$"
+)
+_ZH_TYPE = re.compile(r"^(?:输入|键入|打字)\s*(.+)$", re.S)
+_ZH_PRESS = re.compile(r"^(?:按下|按键|按)\s*(.+)$", re.S)
+_ZH_OPEN = re.compile(r"^(?:打开|开启|启动)\s*(.+)$", re.S)
+_ZH_SHORTCUTS: dict[str, str] = {
+    "find": "查找|查找页面|页内查找|查找本页|查找栏|打开查找栏|搜索本页|搜索页面|在页面中查找|在页面内查找",
+    "back": "后退|返回|退回|返回上一页|后退一页|回到上一页",
+    "forward": "前进|前进一页|前往下一页",
+    "reload": "刷新|刷新页面|重新加载|重新载入",
+    "new_tab": "新建标签页|新建标签|新标签页|新标签|打开新标签页|打开一个新标签页|开一个新标签页",
+    "undo": "撤销|撤消|撤销上一步|撤销刚才的操作|撤销刚才|取消上一步",
+}
+_ZH_SHORTCUT = re.compile(
+    "^(?:" + "|".join(f"(?P<{name}>{rx})" for name, rx in _ZH_SHORTCUTS.items()) + ")$"
+)
 _SCROLL = re.compile(
     r"^scroll\s+(up|down)(?:\s+(?:by\s+)?(\d{1,3})(?:\s+(?:times|notches|steps|lines))?|\s+(a\s+(?:little\s+)?bit|a\s+little|a\s+lot|more))?$",
     re.I,
@@ -187,6 +247,135 @@ def _quoted(s: str) -> str | None:
     return None
 
 
+def _zh_number(raw: str) -> int | None:
+    if raw.isdigit():
+        return int(raw)
+    return _ZH_NUM.get(raw)
+
+
+def _open_intent(rest: str, *, tasky_zh: bool = False) -> Intent | None:
+    """An `open` command for the name or address after the verb."""
+    name = rest.strip()
+    quoted = _quoted(name)
+    if quoted is not None or not any(c.isspace() for c in name):
+        link = instant_link(quoted or name)
+        if link:
+            return Intent("open", text=link)
+    if tasky_zh:
+        name = re.sub(r"\s*(app|应用)$", "", name, flags=re.I).strip()
+        name = re.sub(r"\s*(文件夹|folder)$", "", name, flags=re.I).strip()
+        if not name or _TASKY_ZH.search(name):
+            return None
+    else:
+        name = re.sub(r"^(the|my)\s+", "", name, flags=re.I).strip()
+        name = re.sub(r"\s(app|application)$", "", name, flags=re.I).strip()
+        name = re.sub(r"\sfolder$", "", name, flags=re.I).strip()
+    if (
+        not name
+        or len(name) > MAX_OPEN_CHARS
+        or len(name.split()) > 4
+        or not _OPEN_NAME.match(name)
+        or _ARTICLE.match(name)
+        or _TASKY.search(name)
+        or name.lower() in {"tab", "window", "it", "this", "that", "up", "a new tab", "new tab"}
+    ):
+        return None
+    return Intent("open", text=name)
+
+
+def _match_zh(
+    s: str,
+    *,
+    platform: str | None,
+    last_scroll: tuple[float, int, int] | None,
+    now: float | None,
+    app: str | None,
+) -> Intent | None:
+    """Simplified Chinese instant commands; None sends the phrase to the model."""
+    if m := _ZH_OPEN.fullmatch(s):
+        return _open_intent(m.group(1), tasky_zh=True)
+    if m := _ZH_SHORTCUT.fullmatch(s):
+        name = m.lastgroup
+        if name in BROWSER_ONLY and not is_browser(app):
+            return None
+        return Intent("press", keys=_shortcut_keys(name, platform))
+    if m := _ZH_PAGE_DIRECT.fullmatch(s) or _ZH_PAGE_TURN.fullmatch(s):
+        sign = 1 if m.group("dir") == "下" else -1
+        return Intent("scroll", pages=float(sign))
+    if m := _ZH_SCROLL.fullmatch(s):
+        sign = 1 if m.group("dir") == "下" else -1
+        verb = m.group("verb")
+        num = _zh_number(m.group("num")) if m.group("num") else None
+        unit = m.group("unit")
+        tail = m.group("tail")
+        if tail in ("半页", "半屏"):
+            return Intent("scroll", pages=sign * 0.5)
+        if unit in ("页", "屏"):
+            if num is None or not 1 <= num <= MAX_PAGES:
+                return None
+            return Intent("scroll", pages=float(sign * num))
+        if verb == "翻" and num is None and not unit and not tail:
+            return Intent("scroll", pages=float(sign))
+        notches = num if num is not None else DEFAULT_NOTCHES
+        if num is None and tail:
+            notches = 8 if tail in ("很多", "好多") else 1 if tail in ("一点", "一点点", "一些", "些许") else DEFAULT_NOTCHES
+        if not 1 <= notches <= MAX_NOTCHES:
+            return None
+        return Intent("scroll", dy=sign * notches * NOTCH_PX)
+    if _ZH_REPEAT_PAGE.fullmatch(s):
+        if last_scroll is not None and now is not None:
+            t, dx, dy = last_scroll
+            if 0 <= now - t <= REPEAT_WINDOW_S and (dx or dy):
+                return Intent("repeat", dx=dx, dy=dy)
+        return Intent("scroll", pages=1.0)
+    if _ZH_REPEAT_MORE.fullmatch(s):
+        if last_scroll is not None and now is not None:
+            t, dx, dy = last_scroll
+            if 0 <= now - t <= REPEAT_WINDOW_S and (dx or dy):
+                return Intent("repeat", dx=dx, dy=dy, scale=0.5)
+        return None
+    if _ZH_REPEAT.fullmatch(s):
+        if last_scroll is not None and now is not None:
+            t, dx, dy = last_scroll
+            if 0 <= now - t <= REPEAT_WINDOW_S and (dx or dy):
+                return Intent("repeat", dx=dx, dy=dy)
+        return None
+    if m := _ZH_TAB.fullmatch(s):
+        keys = ("control", "tab") if m.group("which") in ("下一个", "下一", "后一个") else ("control", "shift", "tab")
+        return Intent("press", keys=keys)
+    if m := _ZH_ZOOM.fullmatch(s):
+        shortcut = "cmd" if resolve_platform(platform) == "macos" else "control"
+        return Intent("press", keys=(shortcut, "=") if m.group("dir") == "放大" else (shortcut, "-"))
+    if _ZH_DOUBLE.fullmatch(s):
+        return Intent("click", count=2)
+    if _ZH_RIGHT.fullmatch(s):
+        return Intent("click", button="right")
+    if _ZH_SINGLE.fullmatch(s):
+        return Intent("click")
+    if m := _ZH_TYPE.fullmatch(s):
+        rest = m.group(1).strip()
+        q = _quoted(rest)
+        if q is not None:
+            body = q
+        else:
+            body = rest
+            if not body or body in {"法", "方法"} or _TASKY_ZH.search(body):
+                return None
+        if not body or len(body) > MAX_TYPE_CHARS or "\n" in body or not body.isprintable():
+            return None
+        return Intent("type", text=body)
+    if m := _ZH_PRESS.fullmatch(s):
+        chord = m.group(1).strip()
+        words = chord.replace("+", " ").split()
+        if not words or len(words) > 5:
+            return None
+        keys = parse_combo("+".join(words))
+        if keys is None:
+            return None
+        return Intent("press", keys=tuple(keys))
+    return None
+
+
 def match(
     text: str,
     *,
@@ -235,9 +424,13 @@ def match(
                     link = retry
             if link:
                 return Intent("open", text=link)
-    s = request.replace("’", "'").rstrip(" .!").strip()
+    s = request.replace("’", "'").rstrip(" .!。！？?？").strip()
     if not s:
         return None
+    if _CJK.search(s):
+        zh = _match_zh(s, platform=platform, last_scroll=last_scroll, now=now, app=app)
+        if zh is not None:
+            return zh
     low = s.lower()
     # Split the verb on any whitespace run, not just a literal space: pasted
     # or dictated text may carry a tab or nonbreaking space after the verb

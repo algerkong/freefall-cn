@@ -17,7 +17,8 @@ import Testing
     }
 
     let home = "/Homes/me"
-    let folders: Set<String> = ["/Homes/me", "/Homes/me/Downloads", "/Homes/me/Desktop", "/Homes/me/Projects", "/Applications"]
+    let folders: Set<String> = ["/Homes/me", "/Homes/me/Downloads", "/Homes/me/Desktop", "/Homes/me/Documents",
+                                "/Homes/me/Projects", "/Applications"]
     let apps: [String: [String]] = [
         "/Applications": ["Safari.app", "Visual Studio Code.app", "Notes.txt"],
         "/System/Applications": ["System Settings.app", "Notes.app"],
@@ -40,6 +41,11 @@ import Testing
         #expect(resolve("System Settings") == .app(path: "/System/Applications/System Settings.app"))
         #expect(resolve("terminal.app") == .app(path: "/System/Applications/Utilities/Terminal.app"))
         #expect(resolve("Notes") == .app(path: "/System/Applications/Notes.app"))  // never Notes.txt
+        // Chinese spoken folder names for the same home folders ("打开 下载").
+        #expect(resolve("下载") == .folder(path: "/Homes/me/Downloads"))
+        #expect(resolve("桌面") == .folder(path: "/Homes/me/Desktop"))
+        #expect(resolve("文稿") == .folder(path: "/Homes/me/Documents"))
+        #expect(resolve("应用程序") == .folder(path: "/Applications"))
     }
 
     @Test func refusesFilesMissingThingsAndTraversal() {

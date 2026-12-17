@@ -78,6 +78,36 @@ from ws_test_server import APP_OWNER_TOKEN, owner_fields, socket_dir, ws_connect
         ("open the Downloads folder", "open", dict(text="Downloads")),
         ("open System Settings", "open", dict(text="System Settings")),
         ("open ~/Projects", "open", dict(text="~/Projects")),
+        # Simplified Chinese, with the same intents and the same safety rules.
+        ("向下滚动", "scroll", dict(dy=360)),
+        ("请向下滚动吧。", "scroll", dict(dy=360)),
+        ("向下滚动 3 格", "scroll", dict(dy=360)),
+        ("向下滚动两格", "scroll", dict(dy=240)),
+        ("向下滚动一点", "scroll", dict(dy=120)),
+        ("向下滚动很多", "scroll", dict(dy=960)),
+        ("向下滚动两页", "scroll", dict(pages=2.0)),
+        ("向下滚动半页", "scroll", dict(pages=0.5)),
+        ("向上翻一页", "scroll", dict(pages=-1.0)),
+        ("向下翻页", "scroll", dict(pages=1.0)),
+        ("下一页", "scroll", dict(pages=1.0)),
+        ("上一页", "scroll", dict(pages=-1.0)),
+        ("下一个标签页", "press", dict(keys=("control", "tab"))),
+        ("上一个标签页", "press", dict(keys=("control", "shift", "tab"))),
+        ("放大", "press", dict(keys=("cmd", "="))),
+        ("缩小", "press", dict(keys=("cmd", "-"))),
+        ("撤销", "press", dict(keys=("cmd", "z"))),
+        ("按 cmd+t", "press", dict(keys=("cmd", "t"))),
+        ("按下 cmd+t", "press", dict(keys=("cmd", "t"))),
+        ("点击", "click", dict(count=1)),
+        ("点一下", "click", dict(count=1)),
+        ("双击", "click", dict(count=2)),
+        ("双击这里", "click", dict(count=2)),
+        ("右击", "click", dict(button="right")),
+        ("输入你好", "type", dict(text="你好")),
+        ("输入“你好”", "type", dict(text="你好")),
+        ("打开 Safari", "open", dict(text="Safari")),
+        ("打开下载文件夹", "open", dict(text="下载")),
+        ("打开 https://example.com", "open", dict(text="https://example.com")),
     ],
 )
 def test_grammar_matches(text, kind, extra):
@@ -134,6 +164,40 @@ def test_padded_requests_match_or_fall_through_promptly():
         assert instant.match(f"scroll down,{gap}please continue") is None
         elapsed.append(time.perf_counter() - start)
     assert min(elapsed) < 0.05, elapsed
+
+
+def test_chinese_repeats_and_rejects_tasks():
+    last = (100.0, 0, 360)
+    assert instant.match("再来一次", last_scroll=last, now=105) == instant.Intent("repeat", dx=0, dy=360)
+    assert instant.match("继续滚动", last_scroll=last, now=105) == instant.Intent("repeat", dx=0, dy=360)
+    more = instant.match("再滚一点", last_scroll=last, now=105)
+    assert more.kind == "repeat" and more.scale == 0.5
+    # "再翻一页" repeats the last scroll within 15 s, else scrolls one page down.
+    assert instant.match("再翻一页", last_scroll=(100.0, 0, -680), now=105).kind == "repeat"
+    late = instant.match("再翻一页", last_scroll=(100.0, 0, -680), now=130)
+    assert late.kind == "scroll" and late.pages == 1.0
+    assert instant.match("再来一次") is None  # no recent scroll
+    # Anything that reads like a task stays for the model.
+    for text in [
+        "向下滚动并点击购买",
+        "打开设置并打开深色模式",
+        "输入给安娜的回复",
+        "输入密码",
+        "输入法",
+        "滚动",
+        "向下",
+        "向下滚动 500",
+    ]:
+        assert instant.match(text, platform="macos", app="Safari") is None, text
+    # Browser-only Chinese navigation works only in a known browser; undo is global.
+    assert instant.match("查找", app="Safari") == instant.Intent("press", keys=("cmd", "f"))
+    assert instant.match("返回", app="Safari") == instant.Intent("press", keys=("cmd", "["))
+    assert instant.match("刷新", app="Safari") == instant.Intent("press", keys=("cmd", "r"))
+    assert instant.match("新建标签页", app="Safari") == instant.Intent("press", keys=("cmd", "t"))
+    for text, keys in [("查找", ("cmd", "f")), ("返回", ("cmd", "[")), ("刷新", ("cmd", "r")),
+                       ("新建标签页", ("cmd", "t"))]:
+        assert instant.match(text, app="Notes") is None, text
+    assert instant.match("撤销", app="Notes") == instant.Intent("press", keys=("cmd", "z"))
 
 
 def test_again_and_a_little_more_only_within_15_s_of_a_scroll():

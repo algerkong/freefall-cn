@@ -117,6 +117,67 @@ def _in_comment(src: str, start: int) -> bool:
     return "//" in src[line_start:start]
 
 
+# SwiftUI views whose string literals are localized by SwiftUI (LocalizedStringKey),
+# including ternary arguments like Text(mode ? "On" : "Off"): scan every string
+# literal inside the call's parentheses, not only one right after `(`.
+SWIFTUI_CALLS = re.compile(
+    r"(?:^|[^\w])(?:\.\s*)?"
+    r"(Text|Button|Label|Toggle|Picker|FormHeader|LabeledContent|Section|TextField|SecureField|Link"
+    r"|help|accessibilityLabel|accessibilityHint|accessibilityValue|obControl|obLabel)\s*\("
+)
+_STRINGLIKE_ID = re.compile(r"^[a-z][A-Za-z0-9_.:/-]*$|^[A-Z0-9_]+$")
+
+
+def _call_literals(src: str, start: int) -> list[tuple[int, str]]:
+    """String literals inside the call whose `(` ends at `start`, skipping
+    comments and nested parentheses; interpolation is returned as `\\(".
+    """
+    i, depth, out, n = start, 1, [], len(src)
+    while i < n and depth > 0:
+        c = src[i]
+        if c == '"':
+            j, buf = i + 1, []
+            while j < n:
+                if src[j] == "\\":
+                    if j + 1 < n and src[j + 1] == "(":
+                        d, k = 1, j + 2
+                        while k < n and d > 0:
+                            if src[k] == "(":
+                                d += 1
+                            elif src[k] == ")":
+                                d -= 1
+                            elif src[k] == '"':
+                                k += 1
+                                while k < n and src[k] != '"':
+                                    if src[k] == "\\":
+                                        k += 1
+                                    k += 1
+                            k += 1
+                        buf.append("\\(")
+                        j = k
+                        continue
+                    buf.append(src[j : j + 2])
+                    j += 2
+                    continue
+                if src[j] == '"':
+                    break
+                buf.append(src[j])
+                j += 1
+            out.append((i, "".join(buf)))
+            i = j + 1
+            continue
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+        elif c == "/" and i + 1 < n and src[i + 1] == "/":
+            nl = src.find("\n", i)
+            i = n if nl == -1 else nl
+            continue
+        i += 1
+    return out
+
+
 def swift_keys(paths: list[Path]) -> tuple[set[str], set[str]]:
     """(L10n.t keys, SwiftUI literal keys) from Swift sources, excluding tests/fixtures."""
     l10n: set[str] = set()
@@ -142,6 +203,20 @@ def swift_keys(paths: list[Path]) -> tuple[set[str], set[str]]:
                 key = unescape_swift(raw)
                 if re.search(r"[A-Za-z]", key):
                     ui.add(key)
+        for call in SWIFTUI_CALLS.finditer(src):
+            line_start = src.rfind("\n", 0, call.start()) + 1
+            before = src[line_start : call.start()]
+            if "func " in before or before.strip().startswith("//"):
+                continue
+            for pos, raw in _call_literals(src, call.end()):
+                if not raw.strip() or "\\(" in raw or not re.search(r"[A-Za-z]{2}", raw):
+                    continue
+                if _in_comment(src, pos):
+                    continue
+                key = unescape_swift(raw)
+                if _STRINGLIKE_ID.match(key) or key in {"OPENAI_API_KEY"}:
+                    continue
+                ui.add(key)
     return l10n, ui
 
 

@@ -52,6 +52,8 @@ import Testing
                 "Codex on an API key is not the ChatGPT plan")
         #expect(pick(keys(), .missing, ["llama3:8b"]) == "fake:demo", "a text-only model cannot see the screen")
         #expect(pick(keys(), .unchecked) == "fake:demo")
+        #expect(pick(keys("OPENAI_COMPATIBLE_API_KEY"), .signedOut) == "fake:demo",
+                "a custom endpoint needs its Base URL and model set by hand")
     }
 
     @Test func withoutAPicksFileTheStaticDefaultsHold() {

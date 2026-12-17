@@ -315,7 +315,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         state.openShortcutNote = openProblem
         let held = systemHolds(talk)
         state.shortcutNote = !taken.isEmpty
-            ? "\(taken.joined(separator: " and ")) is already used by another app. Pick another shortcut."
+            ? L10n.t("%@ is already used by another app. Pick another shortcut.",
+                     taken.joined(separator: L10n.t(" and ")))
             : (held ? SystemShortcuts.note(talk) : nil)
     }
 

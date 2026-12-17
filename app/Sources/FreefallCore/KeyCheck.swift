@@ -57,6 +57,9 @@ public enum KeyCheck {
                          headers: { ["x-goog-api-key": $0] })
         case "OpenRouter": return Route(vendor: "openrouter", base: "https://openrouter.ai/api/v1", path: "/key", headers: bearer)
         case "DeepSeek": return Route(vendor: "deepseek", base: "https://api.deepseek.com", path: "/models", headers: bearer)
+        // Any OpenAI-compatible endpoint: only its own Base URL is ever used
+        // (an empty one is saved without sending the key anywhere).
+        case "Custom API": return Route(vendor: "openai-compatible", base: "", path: "/models", headers: bearer)
         default: return nil
         }
     }
@@ -99,17 +102,20 @@ public enum KeyCheck {
             .trimmingCharacters(in: CharacterSet(charactersIn: "/")) ?? ""
         let isCustom = !custom.isEmpty && custom != r.base
         if isCustom && !brainAllows(baseURL: custom, allowCleartext: allowCleartext) { return .saveUnchecked }
-        guard let url = URL(string: (isCustom ? custom : r.base) + r.path) else { return .saveUnchecked }
+        let base = isCustom ? custom : r.base
+        guard !base.isEmpty, let url = URL(string: base + r.path), url.scheme != nil, url.host != nil else {
+            return .saveUnchecked
+        }
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
         req.httpMethod = "GET"
         for (h, v) in r.headers(k) { req.setValue(v, forHTTPHeaderField: h) }
         return .send(req, custom: isCustom)
     }
 
-    /// The check request for a provider's own API (BrainLaunch provider name),
-    /// nil when it has no key to check.
-    public static func request(provider: String, key: String) -> URLRequest? {
-        if case .send(let r, _) = plan(provider: provider, key: key) { return r }
+    /// The check request for a provider's own API (BrainLaunch provider name)
+    /// or a custom Base URL, nil when it has no key to check.
+    public static func request(provider: String, key: String, baseURL: String? = nil) -> URLRequest? {
+        if case .send(let r, _) = plan(provider: provider, key: key, baseURL: baseURL) { return r }
         return nil
     }
 

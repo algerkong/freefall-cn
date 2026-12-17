@@ -14,6 +14,9 @@ public enum BrainLaunch {
         public let keyHint: String  // where to get a key, plain words
         /// Replays a fixed script without looking at the screen: dry run only.
         public var scripted: Bool { vendor == "fake" }
+        /// The API key is optional: a custom OpenAI-compatible server may run
+        /// on this Mac or on a gateway with no key.
+        public var keyOptional: Bool { vendor == "openai-compatible" }
     }
 
     /// What a change of provider, model or key does to a running setup.
@@ -51,6 +54,8 @@ public enum BrainLaunch {
                  defaultModel: "gemini-3.1-flash-lite", keyHint: "aistudio.google.com/apikey"),
         Provider(name: "DeepSeek", vendor: "deepseek", keyAccount: "DEEPSEEK_API_KEY",
                  defaultModel: "deepseek-flash", keyHint: "platform.deepseek.com/api_keys"),
+        Provider(name: "Custom API", vendor: "openai-compatible", keyAccount: "OPENAI_COMPATIBLE_API_KEY",
+                 defaultModel: "", keyHint: "Any OpenAI-compatible HTTP endpoint: set its Base URL and Model in Settings > Models"),
         Provider(name: "Local", vendor: "ollama", keyAccount: nil,
                  defaultModel: "qwen3-vl:4b-instruct", keyHint: "Runs on this Mac with Ollama, no key needed"),
         Provider(name: ChatGPTPlan.providerName, vendor: "chatgpt", keyAccount: nil,
@@ -97,11 +102,16 @@ public enum BrainLaunch {
     /// leaves a brain with stale keys behind. A brain started by hand keeps
     /// its own environment; this is only the app's launch.
     public static func childEnvironment(base: [String: String], keys: [String: String],
-                                        ownerToken: String? = nil) -> [String: String] {
+                                        ownerToken: String? = nil,
+                                        environment: [String: String] = [:]) -> [String: String] {
         var env = base.filter { !isInheritedAPIKeyEnv($0.key) }
         env.removeValue(forKey: ownerTokenEnv)  // only the token made for this launch
         let given = keys.filter { !$0.value.isEmpty }
         for (k, v) in given { env[k] = v }
+        // Non-secret settings the app owns for the brain it starts (for
+        // example a custom OpenAI-compatible Base URL). Never keys: those go
+        // through `keys` above so they come only from the Keychain.
+        for (k, v) in environment where !v.isEmpty && !isInheritedAPIKeyEnv(k) { env[k] = v }
         if let ownerToken { env[ownerTokenEnv] = ownerToken }
         env["FREEFALL_APP_KEYS"] = given.keys.sorted().joined(separator: ",")
         env["FREEFALL_EXIT_WITH_APP"] = "1"
@@ -109,6 +119,40 @@ public enum BrainLaunch {
         // The brain's user-facing messages follow the app's interface language.
         env["FREEFALL_LANG"] = L10n.brainEnvironmentValue
         return env
+    }
+
+    /// The vendor prefix used by a custom OpenAI-compatible HTTP endpoint.
+    public static let customVendor = "openai-compatible"
+    /// The base URL variable the brain reads for `openai-compatible` (Config.base_url).
+    public static let customBaseURLEnv = "FREEFALL_OPENAI_COMPATIBLE_BASE_URL"
+
+    /// Environment overrides for a custom OpenAI-compatible endpoint selected
+    /// in the app. Empty unless that provider is selected and its Base URL is
+    /// set; the brain validates the URL itself (check_base_url).
+    public static func endpointEnvironment(provider name: String, model: String, baseURL: String) -> [String: String] {
+        let p = provider(named: name)
+        let trimmed = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard p.vendor == customVendor, !trimmed.isEmpty else { return [:] }
+        return [customBaseURLEnv: trimmed]
+    }
+
+    /// Plain words when the custom endpoint is not ready (empty or refused
+    /// Base URL, or an empty model id); nil otherwise.
+    public static func endpointProblem(provider name: String, model: String, baseURL: String,
+                                       allowCleartext: Bool = false) -> String? {
+        let p = provider(named: name)
+        guard p.vendor == customVendor else { return nil }
+        let url = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        if url.isEmpty {
+            return L10n.t("Set the Base URL for Custom API in Settings > Models.")
+        }
+        if !KeyCheck.brainAllows(baseURL: url, allowCleartext: allowCleartext) {
+            return L10n.t("The Base URL must start with https:// (or http:// on this Mac), with no username or password in it.")
+        }
+        if model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return L10n.t("Set the model id for Custom API in Settings > Models.")
+        }
+        return nil
     }
 
     /// The brain reads its owner token from here once at start and removes

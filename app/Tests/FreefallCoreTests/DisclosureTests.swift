@@ -347,4 +347,13 @@ import Testing
         #expect(Disclosure.baseURL(vendor: "ollama", env: [:], configText: "base_urls.ollama = \"http://a/v1\"\n")
             == "http://a/v1")
     }
+
+    @Test func customOpenAICompatibleEndpointIsDisclosedOnlyOffThisMac() {
+        let remote: (String) -> String? = { _ in "https://gw.example/v1" }
+        let local: (String) -> String? = { _ in "http://127.0.0.1:8000/v1" }
+        #expect(Disclosure.recipients(provider: "Custom API", model: "m", liveProvider: nil, openAIKey: false,
+                                      baseURL: local).isEmpty)
+        #expect(Disclosure.recipients(provider: "Custom API", model: "m", liveProvider: nil, openAIKey: false,
+                                      baseURL: remote) == ["the OpenAI-compatible server at gw.example"])
+    }
 }
