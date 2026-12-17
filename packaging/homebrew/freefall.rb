@@ -6,11 +6,11 @@ cask "freefall" do
   version "0.0.0"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
 
-  url "https://github.com/walidboulanouar/freefall/releases/download/v#{version}/Freefall-macOS.dmg",
-      verified: "github.com/walidboulanouar/freefall/"
+  url "https://github.com/algerkong/freefall-cn/releases/download/v#{version}/Freefall-macOS.dmg",
+      verified: "github.com/algerkong/freefall-cn/"
   name "Freefall"
   desc "Open-source voice and screen agent that clicks and types in your apps"
-  homepage "https://freefall.run/"
+  homepage "https://github.com/algerkong/freefall-cn"
 
   livecheck do
     url :url
