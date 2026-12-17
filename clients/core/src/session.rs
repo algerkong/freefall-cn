@@ -67,8 +67,8 @@ pub const ANOTHER_FREEFALL: &str = "another Freefall is running, and its brain s
 
 fn closed(reason: Option<String>) -> String {
     match reason {
-        Some(r) => format!("brain closed the session: {r}"),
-        None => "brain closed the session".into(),
+        Some(r) => crate::i18n::tf("brain closed the session: {reason}", &[("reason", &r)]),
+        None => crate::i18n::t("brain closed the session"),
     }
 }
 
@@ -76,7 +76,7 @@ fn closed(reason: Option<String>) -> String {
 /// plain words; any other error stays as it is.
 fn another_freefall(error: String) -> String {
     if error.contains(OWNER_ONLY_REASON) {
-        ANOTHER_FREEFALL.into()
+        crate::i18n::t(ANOTHER_FREEFALL)
     } else {
         error
     }
@@ -256,7 +256,7 @@ impl<T: Transport> Client<T> {
                     return Ok(c);
                 }
             }
-            return Err("no session.created from the brain".into());
+            return Err(crate::i18n::t("no session.created from the brain"));
         };
         // Until the brain proves the token, nothing it sends is acted on:
         // only session.created is read and every other event is dropped (no
@@ -269,20 +269,34 @@ impl<T: Transport> Client<T> {
                 Ok(Some(Incoming::Text(t))) => t,
                 Ok(Some(Incoming::Closed)) => {
                     let why = closed(self.t.close_reason());
-                    return Err(another_freefall(format!("{NOT_OURS} ({why})")));
+                    let not_ours = crate::i18n::t(NOT_OURS);
+                    return Err(another_freefall(crate::i18n::tf(
+                        "{not_ours} ({detail})",
+                        &[("not_ours", &not_ours), ("detail", &why)],
+                    )));
                 }
-                Err(e) => return Err(format!("{NOT_OURS} ({e})")),
+                Err(e) => {
+                    let not_ours = crate::i18n::t(NOT_OURS);
+                    return Err(crate::i18n::tf(
+                        "{not_ours} ({detail})",
+                        &[("not_ours", &not_ours), ("detail", &e)],
+                    ));
+                }
             };
             let Ok(BrainEvent::SessionCreated(c)) = BrainEvent::parse(&text) else {
                 continue;
             };
             if !c.owner_proof.as_deref().is_some_and(|p| owner::matches(p, &expected)) {
-                return Err(NOT_OURS.into());
+                return Err(crate::i18n::t(NOT_OURS));
             }
             self.handle(&BrainEvent::SessionCreated(c.clone()))?;
             return Ok(c);
         }
-        Err(format!("{NOT_OURS} (no session.created from the brain)"))
+        let not_ours = crate::i18n::t(NOT_OURS);
+        Err(crate::i18n::tf(
+            "{not_ours} (no session.created from the brain)",
+            &[("not_ours", &not_ours)],
+        ))
     }
 
     pub fn send_text(&mut self, text: &str) -> Result<(), String> {
@@ -304,7 +318,8 @@ impl<T: Transport> Client<T> {
         let plan = match privacy::plan_capture(&self.cfg.scope, bounds, &windows) {
             Ok(p) => p,
             Err(why) => {
-                self.log.push(format!("no frame: {why:?}"));
+                let why_text = format!("{why:?}");
+                self.log.push(crate::i18n::tf("no frame: {why}", &[("why", &why_text)]));
                 return Ok(false);
             }
         };
@@ -313,8 +328,9 @@ impl<T: Transport> Client<T> {
         let captured = self.now();
         let frame = self.b.capture.grab(display, &plan)?;
         if !self.guard.allow(frame.owner, self.b.probe.as_ref()) {
+            let why = self.guard.tripped().unwrap_or("guard").to_string();
             self.log
-                .push(format!("capture stopped: {}", self.guard.tripped().unwrap_or("guard")));
+                .push(crate::i18n::tf("capture stopped: {why}", &[("why", &why)]));
             return Ok(false);
         }
         self.seq += 1;
@@ -421,14 +437,21 @@ impl<T: Transport> Client<T> {
                 self.labels.push(l.label.clone());
             }
             BrainEvent::Say(s) => self.said.push(s.text.clone()),
-            BrainEvent::Error(e) => self.log.push(format!("brain error {}: {}", e.code, e.message)),
+            BrainEvent::Error(e) => self.log.push(crate::i18n::tf(
+                "brain error {code}: {message}",
+                &[("code", &e.code), ("message", &e.message)],
+            )),
             BrainEvent::Commands(c) => {
                 self.queue.extend(c.cmds.iter().cloned());
                 self.run_queue()?;
             }
             BrainEvent::ConfirmRequest(r) => {
                 let approved = self.cfg.confirm == ConfirmPolicy::Approve && !self.stopped;
-                self.log.push(format!("confirm {:?}: {}", approved, r.summary));
+                let approved_text = format!("{approved:?}");
+                self.log.push(crate::i18n::tf(
+                    "confirm {approved}: {summary}",
+                    &[("approved", &approved_text), ("summary", &r.summary)],
+                ));
                 self.send(
                     ev::CONFIRM_REPLY,
                     &ConfirmReply {
@@ -522,9 +545,12 @@ impl<T: Transport> Client<T> {
 
     fn run(&mut self, c: &WireCommand) -> Result<Value, String> {
         if self.stopped {
-            return Err("bad_command: stopped by the user".into());
+            return Err(crate::i18n::t("bad_command: stopped by the user"));
         }
-        let line = lines::parse(&c.line).map_err(|e| format!("bad_command: {e}"))?;
+        let line = lines::parse(&c.line).map_err(|e| {
+            let error = e.to_string();
+            crate::i18n::tf("bad_command: {error}", &[("error", &error)])
+        })?;
         if !line.posts_input() {
             return Ok(json!({ "via": "noop" }));
         }
@@ -563,7 +589,11 @@ impl<T: Transport> Client<T> {
                 // the agent still holds before reporting the failure.
                 let released = self.release_input();
                 if !released.is_empty() {
-                    self.log.push(format!("released after a failed post: {released:?}"));
+                    let shown = format!("{released:?}");
+                    self.log.push(crate::i18n::tf(
+                        "released after a failed post: {released}",
+                        &[("released", &shown)],
+                    ));
                 }
                 if self.cfg.platform.as_deref() == Some("windows")
                     && self.cfg.mode == Mode::Background
@@ -599,7 +629,9 @@ impl<T: Transport> Client<T> {
         match res {
             Ok(names) => names,
             Err(e) => {
-                self.log.push(format!("release failed: {e}"));
+                let error = e.to_string();
+                self.log
+                    .push(crate::i18n::tf("release failed: {error}", &[("error", &error)]));
                 Vec::new()
             }
         }
@@ -775,7 +807,9 @@ impl<T: Transport> Client<T> {
 
     /// The CLI prints these once at exit, after releasing input.
     pub fn refusal_hints(&self) -> impl Iterator<Item = String> + '_ {
-        self.refusals.iter().map(|r| format!("{}: {}", r.cmd_id, r.hint))
+        self.refusals
+            .iter()
+            .map(|r| format!("{}: {}", r.cmd_id, crate::i18n::t(r.hint)))
     }
 }
 

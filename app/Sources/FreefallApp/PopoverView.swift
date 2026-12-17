@@ -63,6 +63,7 @@ struct PopoverView: View {
         .frame(maxHeight: maximumHeight)
         .fixedSize(horizontal: false, vertical: true)
         .background(P.surface.opacity(Theme.Accessibility.reduceTransparency ? 1 : 0))
+        .environment(\.locale, L10n.locale(for: state.language))
     }
 
     private var activity: some View {
@@ -82,12 +83,12 @@ struct PopoverView: View {
 
     var statusText: (String, Color) {
         switch state.status {
-        case .off: return ("Not connected", P.ink3)
-        case .connecting: return ("Connecting", P.hold)
-        case .unreachable: return ("Not reachable", P.cutaway)
+        case .off: return (L10n.t("Not connected"), P.ink3)
+        case .connecting: return (L10n.t("Connecting"), P.hold)
+        case .unreachable: return (L10n.t("Not reachable"), P.cutaway)
         case .connected:
             let s = state.menuBarActivity.displayLabel
-            return s == .idle ? ("Ready", P.landed) : (s.word, s.dot)
+            return s == .idle ? (L10n.t("Ready"), P.landed) : (s.word, s.dot)
         }
     }
 
@@ -197,10 +198,10 @@ struct PopoverView: View {
             Text("to talk from any app").font(T.caption).foregroundStyle(P.ink2)
             Spacer(minLength: 4)
             Text("Instant: \u{201C}scroll down\u{201D}").font(T.caption).foregroundStyle(P.ink3).lineLimit(1)
-                .help("Instant commands need no model: " + Freefall.instantExamples.joined(separator: ", "))
+                .help(L10n.t("Instant commands need no model: %@", Freefall.instantExamples.joined(separator: ", ")))
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Talk shortcut: hold \(state.companion.talk.words), from any app")
+        .accessibilityLabel(L10n.t("Talk shortcut: hold %@, from any app", state.companion.talk.words))
     }
 
     /// Under the talk hint: the shortcut was changed for this Mac, or the
@@ -236,7 +237,7 @@ struct PopoverView: View {
             Circle().fill(state.live ? P.canopy : P.ink3).frame(width: 6, height: 6)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Live").font(T.label).foregroundStyle(P.ink)
-                Text(state.live ? (state.liveDetail ?? "Listening and watching") : "Talk while it watches and acts")
+                Text(state.live ? (state.liveDetail ?? L10n.t("Listening and watching")) : L10n.t("Talk while it watches and acts"))
                     .font(T.caption).foregroundStyle(P.ink2).lineLimit(1)
             }
             Spacer()
@@ -251,7 +252,7 @@ struct PopoverView: View {
             liveToggle.padding(.bottom, 3)
             ModeSegments(mode: $state.mode, driveAllowed: state.driveConsent)
             Text(BrainLaunch.provider(named: state.provider).scripted && state.mode != .guide
-                 ? "The Demo model always runs as a dry run (or Guide): it plans and clicks nothing."
+                 ? L10n.t("The Demo model always runs as a dry run (or Guide): it plans and clicks nothing.")
                  : state.mode.note).font(T.callout).foregroundStyle(P.ink2)
                 .animation(Theme.Motion.snappy, value: state.mode)
         }
@@ -327,7 +328,7 @@ struct PopoverView: View {
                 .foregroundStyle(s.status == .todo ? P.ink3 : P.ink).lineLimit(1)
             Spacer()
             if s.status == .waiting {
-                Text("in \(state.countdown) s").font(T.mono).foregroundStyle(P.hold)
+                Text(L10n.t("in %ld s", state.countdown)).font(T.mono).foregroundStyle(P.hold)
             } else if s.totalMs > 0 {
                 Text(String(format: "%.1f s", s.totalMs / 1000)).font(T.mono.monospacedDigit()).foregroundStyle(P.ink3)
             }
@@ -370,8 +371,8 @@ struct PopoverView: View {
 
     func ago(_ d: Date) -> String {
         let s = Date().timeIntervalSince(d)
-        if s < 3600 { return "\(max(1, Int(s / 60))) m" }
-        if s < 86400 { return "\(Int(s / 3600)) h" }
+        if s < 3600 { return L10n.t("%ld m", max(1, Int(s / 60))) }
+        if s < 86400 { return L10n.t("%ld h", Int(s / 3600)) }
         let f = DateFormatter()
         f.dateFormat = "EEE"
         return f.string(from: d)

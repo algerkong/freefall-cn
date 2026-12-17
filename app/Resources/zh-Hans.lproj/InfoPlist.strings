@@ -1,0 +1,5 @@
+"CFBundleDisplayName" = "Freefall";
+"CFBundleName" = "Freefall";
+"NSScreenCaptureUsageDescription" = "Freefall 需要查看屏幕，才能看到你询问的内容并检查自己的操作结果。";
+"NSMicrophoneUsageDescription" = "Freefall 在你按住说话键时聆听，让你可以用语音发出请求。";
+"NSSpeechRecognitionUsageDescription" = "当你的语音设置无法转写按住说话的语音时，Freefall 会使用这台 Mac 上的 Apple 语音识别。此过程不会发送任何数据。";

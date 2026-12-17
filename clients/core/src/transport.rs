@@ -35,24 +35,33 @@ pub trait Transport {
 pub fn loopback_addr(url: &str) -> Result<SocketAddr, String> {
     let rest = url
         .strip_prefix("ws://")
-        .ok_or("only ws:// to a local brain is supported")?;
+        .ok_or_else(|| crate::i18n::t("only ws:// to a local brain is supported"))?;
     let (authority, path) = rest
         .split_once('/')
         .map(|(a, p)| (a, format!("/{p}")))
         .unwrap_or((rest, String::new()));
     if path != SESSION_PATH {
-        return Err(format!("brain URL must end in {SESSION_PATH}"));
+        return Err(crate::i18n::tf(
+            "brain URL must end in {path}",
+            &[("path", SESSION_PATH)],
+        ));
     }
     if authority.contains('@') {
-        return Err("no credentials in the brain URL".into());
+        return Err(crate::i18n::t("no credentials in the brain URL"));
     }
     let addrs: Vec<SocketAddr> = authority
         .to_socket_addrs()
-        .map_err(|e| format!("bad brain address: {e}"))?
+        .map_err(|e| {
+            let error = e.to_string();
+            crate::i18n::tf("bad brain address: {error}", &[("error", &error)])
+        })?
         .collect();
-    let addr = addrs.first().copied().ok_or("bad brain address")?;
+    let addr = addrs
+        .first()
+        .copied()
+        .ok_or_else(|| crate::i18n::t("bad brain address"))?;
     if !addrs.iter().all(|a| a.ip().is_loopback()) {
-        return Err("the brain must be on this machine (loopback)".into());
+        return Err(crate::i18n::t("the brain must be on this machine (loopback)"));
     }
     Ok(addr)
 }
@@ -159,7 +168,11 @@ impl Pipe {
                     ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted => ErrorKind::Other,
                     kind => kind,
                 };
-                self.err = Some(io::Error::new(kind, format!("brain socket reader: {e}")));
+                let error = e.to_string();
+                self.err = Some(io::Error::new(
+                    kind,
+                    crate::i18n::tf("brain socket reader: {error}", &[("error", &error)]),
+                ));
             }
         }
     }
@@ -224,11 +237,17 @@ pub struct WsTransport {
 impl WsTransport {
     pub fn connect(url: &str, timeout: Duration) -> Result<Self, String> {
         let addr = loopback_addr(url)?;
-        let stream = TcpStream::connect_timeout(&addr, timeout).map_err(|e| format!("cannot reach the brain: {e}"))?;
+        let stream = TcpStream::connect_timeout(&addr, timeout).map_err(|e| {
+            let error = e.to_string();
+            crate::i18n::tf("cannot reach the brain: {error}", &[("error", &error)])
+        })?;
         stream.set_nodelay(true).ok();
         let mut pipe = Pipe::new(stream).map_err(|e| e.to_string())?;
         pipe.block_until = Some(deadline_after(timeout));
-        let (mut ws, _resp) = tungstenite::client::client(url, pipe).map_err(|e| format!("handshake failed: {e}"))?;
+        let (mut ws, _resp) = tungstenite::client::client(url, pipe).map_err(|e| {
+            let error = e.to_string();
+            crate::i18n::tf("handshake failed: {error}", &[("error", &error)])
+        })?;
         ws.get_mut().block_until = None;
         Ok(WsTransport { ws, close_reason: None })
     }

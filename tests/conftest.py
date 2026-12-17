@@ -57,6 +57,17 @@ WINDOWS_KNOWN_FAILURES: dict[str, str] = {
 }
 
 
+@pytest.fixture(autouse=True)
+def _english_by_default():
+    """Tests assert English messages; an explicit language override keeps them
+    independent of the machine's locale. Translation tests set their own."""
+    from freefall.i18n import set_language
+
+    set_language("en")
+    yield
+    set_language(None)
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     if sys.platform != "win32":
         return

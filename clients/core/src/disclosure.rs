@@ -12,6 +12,7 @@
 
 use std::net::IpAddr;
 
+use crate::i18n::{t, tf};
 use crate::protocol::SessionCreated;
 
 /// Specs that send nothing anywhere, including the speech models the brain
@@ -114,17 +115,23 @@ pub fn recipient(spec: &str, base_url: &dyn Fn(&str) -> Option<String>) -> Optio
     if let Some(label) = self_hosted(&vendor) {
         return match base_url(&vendor).filter(|u| !u.trim().is_empty()) {
             Some(url) if is_loopback(host(url.trim())) => None,
-            Some(url) => Some(format!("the {label} server at {}", host(url.trim()))),
+            Some(url) => Some(tf(
+                "the {label} server at {host}",
+                &[("label", label), ("host", host(url.trim()))],
+            )),
             // Ollama, LM Studio, vLLM and Nemotron default to this computer.
             None if vendor != "openai-compatible" => None,
-            None => Some(format!("the {label} server set in the brain's config")),
+            None => Some(tf("the {label} server set in the brain's config", &[("label", label)])),
         };
     }
     let Some(company) = company(&vendor) else {
         return Some(vendor); // unknown here: say what the brain said
     };
     match model_company(rest) {
-        Some(routed) if routed != company => Some(format!("{company} ({routed} model)")),
+        Some(routed) if routed != company => Some(tf(
+            "{company} ({routed} model)",
+            &[("company", company), ("routed", routed)],
+        )),
         _ => Some(company.into()),
     }
 }
@@ -133,7 +140,7 @@ pub fn recipient(spec: &str, base_url: &dyn Fn(&str) -> Option<String>) -> Optio
 /// goes to that machine before any model sees it.
 pub fn brain_recipient(brain_url: &str) -> Option<String> {
     let host = host(brain_url.trim());
-    (!host.is_empty() && !is_loopback(host)).then(|| format!("the brain at {host}"))
+    (!host.is_empty() && !is_loopback(host)).then(|| tf("the brain at {host}", &[("host", host)]))
 }
 
 /// `FREEFALL_<VENDOR>_BASE_URL` from this environment: what a brain
@@ -194,13 +201,13 @@ pub fn recipients(created: &SessionCreated, base_url: &dyn Fn(&str) -> Option<St
 pub fn line(created: &SessionCreated, base_url: &dyn Fn(&str) -> Option<String>) -> String {
     let to = recipients_with_jobs(created, base_url);
     if to.is_empty() {
-        return "hosted services: none, the brain's planner, safety check and speech-to-text stay on this computer"
-            .into();
+        return t("hosted services: none, the brain's planner, safety check and speech-to-text stay on this computer");
     }
     let parts: Vec<String> = to.iter().map(|(n, js)| format!("{n} ({})", js.join(", "))).collect();
-    format!(
-        "hosted services the brain sends screen, text or audio to: {}",
-        parts.join("; ")
+    let list = parts.join("; ");
+    tf(
+        "hosted services the brain sends screen, text or audio to: {list}",
+        &[("list", &list)],
     )
 }
 

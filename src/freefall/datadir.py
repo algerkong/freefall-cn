@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .app_notes import FILE_NAME as NOTES_FILE
+from .i18n import t
 
 TASKS_FILE = "tasks.sqlite"
 CATALOG_DIR = "catalog"
@@ -166,17 +167,82 @@ def stores(data_dir: str | Path) -> list[Store]:
     return out
 
 
+def _privacy_text(value: str) -> str:
+    return t({"private": "private", "shared": "shared", "missing": "missing"}.get(value, value))
+
+
+def _why_text(why: str) -> str:
+    if why == "not created yet":
+        return t("not created yet")
+    if why == "your user profile's access rules apply":
+        return t("your user profile's access rules apply")
+    if why.startswith("owned by user "):
+        uid = why.removeprefix("owned by user ").removesuffix(", not you")
+        return t("owned by user {uid}, not you", uid=uid)
+    if why.startswith("mode "):
+        rest = why.removeprefix("mode ")
+        if rest.endswith(": other users can read it"):
+            return t("mode {mode}: other users can read it", mode=rest.removesuffix(": other users can read it"))
+        return t("mode {mode}", mode=rest)
+    return why
+
+
+def _writable_text(folder: Path) -> str:
+    value = _writable(folder)
+    if value.startswith("not writable ("):
+        return t("not writable ({error})", error=value.removeprefix("not writable (").removesuffix(")"))
+    return t(value)
+
+
 def report(data_dir: str | Path) -> list[str]:
     """The lines `freefall doctor` prints for the data folder."""
     folder = Path(data_dir).expanduser()
     privacy, why = _privacy(folder)
-    lines = [f"\nData folder: {folder} ({privacy}, {_writable(folder)}; {why})"]
+    lines = [
+        t(
+            "\nData folder: {folder} ({privacy}, {writable}; {why})",
+            folder=folder,
+            privacy=_privacy_text(privacy),
+            writable=_writable_text(folder),
+            why=_why_text(why),
+        )
+    ]
     items = stores(folder)
     if not items:
-        lines.append("  nothing stored yet")
+        lines.append("  " + t("nothing stored yet"))
         return lines
     width = max(len(store.name) for store in items)
     for store in items:
         detail = store.holds if not store.problem else store.problem
-        lines.append(f"  {store.name:<{width}}  {_human(store.size):>8}  {detail}")
+        lines.append(f"  {store.name:<{width}}  {_human(store.size):>8}  {_store_detail(detail)}")
     return lines
+
+
+def _store_detail(detail: str) -> str:
+    if detail == "per-app notes":
+        return t("per-app notes")
+    if detail == "tasks, notes and history":
+        return t("tasks, notes and history")
+    if detail.startswith("saved model list") or " saved model list(s)" in detail:
+        count = detail.split(" ", 1)[0]
+        return t("{count} saved model list(s)", count=count)
+    if detail.endswith(" timing log(s)"):
+        count = detail.split(" ", 1)[0]
+        return t("{count} timing log(s)", count=count)
+    if detail.startswith("cannot be opened ("):
+        return t("cannot be opened ({error})", error=detail.removeprefix("cannot be opened (").removesuffix(")"))
+    if detail.startswith("cannot be read ("):
+        return t("cannot be read ({error})", error=detail.removeprefix("cannot be read (").removesuffix(")"))
+    if detail.startswith("cannot be read ("):
+        return t("cannot be read ({error})", error=detail.removeprefix("cannot be read (").removesuffix(")"))
+    if detail == "is not valid JSON (fix or delete it, or run: freefall notes clear)":
+        return t("is not valid JSON (fix or delete it, or run: freefall notes clear)")
+    if detail == "has no apps table (fix or delete it, or run: freefall notes clear)":
+        return t("has no apps table (fix or delete it, or run: freefall notes clear)")
+    if detail.endswith(" cannot be read (it is fetched again on the next lookup)"):
+        name = detail.split(" ", 1)[0]
+        return t("{name} cannot be read (it is fetched again on the next lookup)", name=name)
+    if detail.endswith(" has no model list (it is fetched again on the next lookup)"):
+        name = detail.split(" ", 1)[0]
+        return t("{name} has no model list (it is fetched again on the next lookup)", name=name)
+    return detail

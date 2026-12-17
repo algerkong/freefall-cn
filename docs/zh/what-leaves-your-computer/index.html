@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使用 Freefall 时哪些数据会离开你的电脑：画面帧、音频、无障碍文本</title>
+<meta name="description" content="Freefall 确切发送了什么，以及发给哪个模型：屏幕画面帧、语音音频和无障碍文本，按角色和按服务商（OpenAI、Anthropic、Gemini、OpenRouter、本地）列出。无遥测。">
+<link rel="canonical" href="https://walidboulanouar.github.io/freefall/what-leaves-your-computer/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Freefall">
+<meta property="og:title" content="使用 Freefall 时哪些数据会离开你的电脑">
+<meta property="og:description" content="画面帧、音频和无障碍文本，按服务商列出。除此之外没有别的，也没有遥测。">
+<meta property="og:url" content="https://walidboulanouar.github.io/freefall/what-leaves-your-computer/">
+<meta property="og:image" content="https://walidboulanouar.github.io/freefall/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:modified_time" content="2026-12-15">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://walidboulanouar.github.io/freefall/og.png">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "使用 Freefall 时哪些数据会离开你的电脑",
+      "description": "Freefall 发送了什么，以及发给哪个模型：屏幕画面帧、语音音频和无障碍文本，按角色和按服务商列出。无遥测。",
+      "url": "https://walidboulanouar.github.io/freefall/what-leaves-your-computer/",
+      "datePublished": "2026-12-15",
+      "dateModified": "2026-12-15",
+      "image": "https://walidboulanouar.github.io/freefall/og.png",
+      "publisher": { "@type": "Organization", "name": "Freefall", "url": "https://walidboulanouar.github.io/freefall/" },
+      "about": { "@id": "https://walidboulanouar.github.io/freefall/#app" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Freefall 有遥测吗？",
+          "acceptedAnswer": { "@type": "Answer", "text": "没有。Freefall 不会向作者发送任何数据。计时日志留在你的 Mac 上。数据只会发送给你配置的模型服务商。" } },
+        { "@type": "Question", "name": "Freefall 能在没有任何数据离开我的 Mac 的情况下运行吗？",
+          "acceptedAnswer": { "@type": "Answer", "text": "可以：使用本地规划器模型、离线的本地决策模型，以打字方式而不是说话来输入请求，并保持实时模式关闭。语音由语音转文字服务商转写，默认是 OpenAI。" } },
+        { "@type": "Question", "name": "我的 API 密钥存储在哪里？",
+          "acceptedAnswer": { "@type": "Answer", "text": "应用将密钥保存在你的登录钥匙串中，只把它们传给它启动的本地大脑进程。密钥会作为请求的授权信息发送给所属服务商，绝不写入文件或日志。" } }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Freefall 首页">
+      <img class="light" src="../../assets/freefall-logo-light.png" alt="Freefall" width="107" height="24">
+      <img class="dark" src="../../assets/freefall-logo-dark.png" alt="Freefall" width="107" height="24">
+    </a>
+    <nav aria-label="主导航">
+      <a href="../freefall-vs-openai-skydive/">对比 OpenAI Skydive</a>
+      <a href="../best-openai-skydive-alternatives/">替代方案</a>
+      <a href="./" aria-current="page">隐私</a>
+      <a class="nav-gh" href="https://github.com/walidboulanouar/freefall">GitHub</a>
+      <a href="../../what-leaves-your-computer/index.html" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<article class="wrap">
+  <h1>哪些数据会离开你的电脑</h1>
+  <p class="dateline">更新于 2026 年 12 月 15 日。描述截至该日期主分支上的代码。</p>
+
+  <div class="verdict">
+    <strong>简短回答</strong>
+    <p>Freefall 会发送三类数据，而且只发送给你选择的模型服务商：<b>屏幕画面帧</b>、你与它交谈时的<b>语音</b>，以及它所操作应用的<b>无障碍文本</b>（按钮和字段名称）。没有遥测：不会有任何数据发给 Freefall 的作者，计时日志留在你的 Mac 上。使用本地规划器、离线决策模型和打字输入请求时，不会有任何数据离开你的机器（<a href="#local">方法</a>）。</p>
+  </div>
+
+  <h2>三类数据</h2>
+
+  <h3>屏幕画面帧</h3>
+  <p>屏幕的 JPEG 图像，经过缩放（长边最大 1280 px）并带有时间戳。应用在连接期间把它们流式传输到你 Mac 上的大脑（屏幕变化时每秒最多 4 帧，否则至少每秒 1 帧）；大脑在每个规划轮次把最新一帧传给模型，并在你说话时大约每秒一次传给实时模型。捕获区域取决于捕获设置（设置 &gt; 隐私）：</p>
+  <ul>
+    <li><b>整个屏幕</b>（默认）：你所使用显示器上的每个窗口，除非你允许模型看到，否则不包含 Freefall 自己的窗口。首次运行时，在发送任何帧之前会有一个屏幕说明这一点：&ldquo;Freefall 在运行期间会把你的屏幕、你的语音以及你正在使用的应用的文本发送给 &lt;provider&gt;。&rdquo;你同意一次即可。连接期间，菜单栏会显示什么数据发往哪里（工作时显示 &ldquo;屏幕 &rarr; OpenAI&rdquo;，空闲时显示 &ldquo;按需与 OpenAI 共享&rdquo;）。</li>
+    <li><b>隐私模式</b>（应用设置，或无头客户端上的 <code>--target-app NAME --capture app</code>）：只捕获该应用的窗口，其余一切为黑色或被裁掉。如果该应用在屏幕上没有窗口，则不捕获任何内容；它绝不会回退到整个显示器。</li>
+  </ul>
+  <p>从命令行还可以用 <code>--exclude-app &lt;bundle id&gt;</code> 将任意应用排除在捕获之外。</p>
+
+  <h3>音频</h3>
+  <p>在应用中，麦克风仅在你按住说话快捷键（默认 Control+Space）时开启。片段会发送给语音转文字服务商，默认是 OpenAI（<code>gpt-4o-mini-transcribe</code>）；也可以改为 Gemini 或任何 OpenAI 兼容的转写服务器。在实时模式（预览功能，默认关闭）下，实时模式开启期间实时模型会持续听到你说话。</p>
+
+  <h3>无障碍文本</h3>
+  <p>设置目标应用后，Freefall 会把该应用的无障碍树读取为带编号的屏幕元素列表（角色、名称、简短值、位置），这样模型就能按编号按下按钮，而不必猜测像素。只读取该应用的进程，密码字段绝不会列出，捕获帧之外的元素会被丢弃，因此截图没有显示的任何内容都不会以这种方式到达模型。在实时模式下，<code>find</code> 工具会读取目标应用（没有目标时则读取最前面的应用）来匹配你描述的东西。</p>
+
+  <h2>按角色</h2>
+  <p>Freefall 最多使用六种模型角色。每种都是单独的设置，因此每个都可以是不同的服务商或本地模型。</p>
+  <div class="table">
+  <table>
+    <thead><tr><th>角色</th><th>默认</th><th>屏幕画面帧</th><th>音频</th><th>无障碍文本</th></tr></thead>
+    <tbody>
+      <tr><th>规划器</th><td>OpenRouter，Gemini Flash Lite</td><td>是</td><td>否（会收到转写文本）</td><td>是，设置目标应用时</td></tr>
+      <tr><th>决策模型</th><td>OpenAI Decisions</td><td>是，当前帧</td><td>否</td><td>实时模式下，<code>find</code> 的候选元素名称</td></tr>
+      <tr><th>语音转文字</th><td>OpenAI 语音转文字</td><td>否</td><td>是，你说话时</td><td>否</td></tr>
+      <tr><th>实时模型（预览，默认关闭）</th><td>Gemini Live</td><td>是，你说话时约每秒一帧</td><td>是，实时模式开启期间</td><td><code>find</code> 匹配到的元素名称</td></tr>
+      <tr><th>定位器（实时模式 <code>find</code> 的回退）</th><td>Gemini Computer Use</td><td>是，当无障碍列表没有匹配时</td><td>否</td><td>否</td></tr>
+      <tr><th>指针通道（可选，默认关闭）</th><td>你自己的 Dexter 服务器</td><td>是，仅隐私模式（单个应用）</td><td>否</td><td>否</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted small">决策模型可以设为 <code>local</code>，即不发送任何内容的离线启发式。定位器可以关闭，让 <code>find</code> 只使用无障碍信息。</p>
+
+  <h2>按服务商</h2>
+  <div class="table">
+  <table>
+    <thead><tr><th>服务商</th><th>当你将其用作以下角色时会获得数据</th><th>屏幕画面帧</th><th>音频</th><th>无障碍文本</th></tr></thead>
+    <tbody>
+      <tr><th>OpenAI</th><td>规划器、决策模型、语音转文字（默认）、Realtime 实时模型</td><td>是</td><td>是，用于语音转文字或 Realtime</td><td>是，作为规划器时</td></tr>
+      <tr><th>Anthropic</th><td>规划器</td><td>是</td><td>否</td><td>是</td></tr>
+      <tr><th>Google Gemini</th><td>规划器、Gemini Live、Computer Use 定位器、语音转文字</td><td>是</td><td>是，用于实时模式或语音转文字</td><td>是，作为规划器时</td></tr>
+      <tr><th>OpenRouter</th><td>规划器（默认路由）、决策模型</td><td>是</td><td>否</td><td>是，作为规划器时</td></tr>
+      <tr><th>TypeSafe（Jev）</th><td>决策模型，仅在你选择它时</td><td>是，当前帧</td><td>否</td><td>否</td></tr>
+      <tr><th>本地：Ollama、LM Studio、vLLM</th><td>规划器</td><td colspan="3">留在你的机器上</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>绝不会离开的内容</h2>
+  <ul>
+    <li><b>遥测。</b> 没有。计时日志在本地写入 <code>runs/</code> 下。</li>
+    <li><b>你的 API 密钥，</b> 除了发送给所属服务商之外。应用将它们存储在登录钥匙串中，只交给他启动的本地大脑进程。它们绝不写入文件或日志，服务商错误中回显的密钥会被清除。</li>
+    <li><b>密码字段的值。</b> 绝不会从无障碍树中读取。</li>
+  </ul>
+
+  <h2 id="local">把一切留在你的 Mac 上</h2>
+  <ol>
+    <li>选择本地规划器（<code>ollama:&lt;model&gt;</code>、<code>lmstudio:&lt;model&gt;</code> 或 <code>vllm:&lt;model&gt;</code>）。</li>
+    <li>将决策模型设为 <code>local</code>。</li>
+    <li>以打字方式而不是说话来输入请求，并保持实时模式关闭。</li>
+  </ol>
+
+  <section class="faq">
+  <h2>常见问题</h2>
+  <h3>Freefall 有遥测吗？</h3>
+  <p>没有。Freefall 不会向作者发送任何数据。计时日志留在你的 Mac 上。数据只会发送给你配置的模型服务商。</p>
+  <h3>Freefall 能在没有任何数据离开我的 Mac 的情况下运行吗？</h3>
+  <p>可以：使用本地规划器模型、离线的 <code>local</code> 决策模型，以打字方式而不是说话来输入请求，并保持实时模式关闭。语音由语音转文字服务商转写，默认是 OpenAI。</p>
+  <h3>我的 API 密钥存储在哪里？</h3>
+  <p>应用将密钥保存在你的登录钥匙串中，只把它们传给它启动的本地大脑进程。密钥会作为请求的授权信息发送给所属服务商，绝不写入文件或日志。</p>
+  </section>
+
+  <p>阅读代码：<a href="https://github.com/walidboulanouar/freefall">GitHub 上的 Freefall</a>。如果这里的内容与实际不符，请提交 issue。</p>
+</article>
+</main>
+
+<footer>
+  <nav class="wrap guides" aria-label="指南"><a href="../best-openai-skydive-alternatives/">最佳 OpenAI Skydive 替代品</a> · <a href="../freefall-vs-openai-skydive/">Freefall vs OpenAI Skydive</a> · <a href="../freefall-vs-opensky/">Freefall vs Opensky</a> · <a href="../openai-skydive-alternative-windows/">适用于 Windows</a> · <a href="../openai-skydive-alternative-linux/">适用于 Linux</a> · <a href="../openai-skydive-alternative-france-eu/">法国和欧盟</a> · <a href="../what-leaves-your-computer/">哪些数据会离开你的电脑</a></nav>
+  <div class="wrap">
+    <span>Freefall 以 MIT 许可证开源。与 OpenAI、Anthropic 或 Google 无关联。</span>
+    <span><a href="https://github.com/walidboulanouar/freefall">GitHub</a> · <a href="../../llms.txt">llms.txt</a> · <a href="../../sitemap.xml">站点地图</a></span>
+  </div>
+</footer>
+</body>
+</html>

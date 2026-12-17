@@ -86,7 +86,7 @@ clean:
 # .venv for tests only.
 CLIENTS := clients/Cargo.toml
 
-.PHONY: venv test-all test-brain test-protocol test-gate-parity test-lines-parity test-clients test-windows check-windows test-linux test-macos build-clients check-linux e2e-linux appimage-linux
+.PHONY: venv test-all test-brain test-protocol test-gate-parity test-lines-parity test-clients test-windows check-windows test-linux test-macos build-clients check-linux e2e-linux appimage-linux i18n-check
 
 # The Windows backends type-check from any OS: `rustup target add
 # x86_64-pc-windows-msvc` for the pinned toolchain first (no linker needed).
@@ -163,6 +163,11 @@ appimage-linux:
 
 test-macos:
 	app/scripts/test.sh
+
+# Every user-facing string is translated (English source text as key): finds
+# new or rewritten messages from upstream that still need a Chinese entry.
+i18n-check: venv
+	$(PY) scripts/i18n_audit.py
 
 build-clients:
 	cargo build --locked --release --manifest-path $(CLIENTS)

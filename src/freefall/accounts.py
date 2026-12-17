@@ -195,19 +195,21 @@ def detect(
 
 def summary(found: dict[str, str]) -> list[str]:
     """Plain lines for `freefall doctor`: what is signed in and what Freefall does with it."""
+    from .i18n import t
+
     words = {
-        SIGNED_IN: "signed in",
-        API_KEY_ONLY: "signed in with an API key",
-        SIGNED_OUT: "not signed in",
-        UNKNOWN: "sign-in state unknown",
-        TIMED_OUT: f"no answer within {TIMEOUT:g} s",
-        MISSING: "not found",
+        SIGNED_IN: t("signed in"),
+        API_KEY_ONLY: t("signed in with an API key"),
+        SIGNED_OUT: t("not signed in"),
+        UNKNOWN: t("sign-in state unknown"),
+        TIMED_OUT: t("no answer within {seconds:g} s", seconds=TIMEOUT),
+        MISSING: t("not found"),
     }
     lines = []
     for c in CLIS:
         state = found.get(c.id, MISSING)
-        line = f"{c.account} ({c.binary}): {words[state]}"
+        line = t("{account} ({binary}): {state}", account=c.account, binary=c.binary, state=words[state])
         if state == SIGNED_IN:
-            line += f"; use {c.route}"
+            line += t("; use {route}", route=t(c.route))
         lines.append(line)
     return lines

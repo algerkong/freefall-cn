@@ -18,6 +18,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use freefall_client_core::i18n;
 use freefall_client_core::owner::{self, Place};
 
 /// How long a brain may take to listen. Its first start can be slow while
@@ -52,6 +53,8 @@ pub fn command(python: &Path, addr: SocketAddr, token: &str) -> Command {
         // The brain exits when its stdin closes: when this client exits,
         // even if it crashes, so no brain outlives the run.
         .env("FREEFALL_EXIT_WITH_APP", "1")
+        // The brain speaks the same language as this client.
+        .env("FREEFALL_LANG", i18n::current_language())
         // A brain given an owner token serves only the app holding it.
         // The brain reads it once and removes it from its environment.
         .env(owner::TOKEN_ENV, token);
@@ -80,9 +83,11 @@ impl StartedBrain {
             .stderr(Stdio::piped())
             .spawn()
             .map_err(|e| {
-                format!(
-                    "cannot start the bundled brain ({}): {e}",
-                    cmd.get_program().to_string_lossy()
+                let program = cmd.get_program().to_string_lossy().to_string();
+                let error = e.to_string();
+                i18n::tf(
+                    "cannot start the bundled brain ({program}): {error}",
+                    &[("program", &program), ("error", &error)],
                 )
             })?;
         let output = Arc::new(Mutex::new(Vec::new()));
@@ -98,10 +103,12 @@ impl StartedBrain {
         loop {
             if let Ok(Some(status)) = brain.child.try_wait() {
                 brain.stop();
-                return Err(format!(
-                    "the brain exited ({}) before it listened on {addr}.{}",
-                    describe(status),
-                    brain.printed()
+                let status_text = describe(status);
+                let printed = brain.printed();
+                let addr_text = addr.to_string();
+                return Err(i18n::tf(
+                    "the brain exited ({status}) before it listened on {addr}.{printed}",
+                    &[("status", &status_text), ("addr", &addr_text), ("printed", &printed)],
                 ));
             }
             if listening(addr) {
@@ -109,10 +116,12 @@ impl StartedBrain {
             }
             if start.elapsed() >= wait {
                 brain.stop();
-                return Err(format!(
-                    "the brain did not listen on {addr} within {} s, so it was stopped.{}",
-                    wait.as_secs(),
-                    brain.printed()
+                let seconds = wait.as_secs().to_string();
+                let printed = brain.printed();
+                let addr_text = addr.to_string();
+                return Err(i18n::tf(
+                    "the brain did not listen on {addr} within {seconds} s, so it was stopped.{printed}",
+                    &[("addr", &addr_text), ("seconds", &seconds), ("printed", &printed)],
                 ));
             }
             std::thread::sleep(Duration::from_millis(200));
@@ -129,10 +138,11 @@ impl StartedBrain {
     pub fn exited(&mut self) -> Option<String> {
         let status = self.child.try_wait().ok().flatten()?;
         self.stop();
-        Some(format!(
-            "the brain exited ({}) during the run.{}",
-            describe(status),
-            self.printed()
+        let status_text = describe(status);
+        let printed = self.printed();
+        Some(i18n::tf(
+            "the brain exited ({status}) during the run.{printed}",
+            &[("status", &status_text), ("printed", &printed)],
         ))
     }
 
@@ -185,8 +195,8 @@ fn read_lines(stream: impl Read + Send + 'static, output: Arc<Mutex<Vec<String>>
 
 fn describe(status: ExitStatus) -> String {
     match status.code() {
-        Some(code) => format!("exit code {code}"),
-        None => "stopped by a signal".into(),
+        Some(code) => i18n::tf("exit code {code}", &[("code", &code.to_string())]),
+        None => i18n::t("stopped by a signal"),
     }
 }
 
@@ -243,7 +253,14 @@ pub fn ensure_with(url: &str, exe: &Path, wait: Duration, launcher: Option<Strin
             if let Some(note) = moved {
                 eprintln!("{note}");
             }
-            eprintln!("Starting the bundled brain on {addr}. It stops when this run ends.");
+            let addr_text = addr.to_string();
+            eprintln!(
+                "{}",
+                i18n::tf(
+                    "Starting the bundled brain on {addr}. It stops when this run ends.",
+                    &[("addr", &addr_text)],
+                )
+            );
             let token = owner::random_hex()?;
             let started = StartedBrain::start(command(&python, addr, &token), addr, wait)?;
             Ok(Ensured {

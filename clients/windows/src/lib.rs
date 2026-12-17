@@ -33,6 +33,7 @@ pub mod win;
 
 use freefall_client_core::consent::Gate;
 use freefall_client_core::fakes;
+use freefall_client_core::i18n::{t, tf};
 use freefall_client_core::runner::{self, Args, FAKE_TARGET, RunHooks};
 
 pub const CLIENT_NAME: &str = concat!(
@@ -45,21 +46,25 @@ pub const CLIENT_NAME: &str = concat!(
 /// Shown before the first frame: what is shared, with whom, and how to stop.
 pub fn disclosure(a: &Args) -> String {
     let what = match &a.private {
-        Some(name) => format!("only the windows of {name} (Private mode)"),
-        None => "your full screen (display 1)".into(),
+        Some(name) => tf("only the windows of {name} (Private mode)", &[("name", name)]),
+        None => t("your full screen (display 1)"),
     };
-    format!(
-        "Freefall is sharing {what} with the brain at {} until this run ends. \
+    tf(
+        "Freefall is sharing {what} with the brain at {brain} until this run ends. \
          Windows draws a yellow border around what is shared. Press Esc twice to stop everything. \
          Esc twice may not reach Freefall while a window running as administrator has focus; \
          click another window first, or close this terminal to stop.",
-        a.brain
+        &[("what", &what), ("brain", &a.brain)],
     )
 }
 
 /// The binary: `--fake` runs the fake backends on any OS; otherwise the real
 /// Windows backends (Windows only).
 pub fn main() -> i32 {
+    #[cfg(windows)]
+    if let Some(lang) = system_language() {
+        freefall_client_core::i18n::set_language(&lang);
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     let a = match runner::parse_args(&args) {
         Ok(a) => a,
@@ -88,7 +93,7 @@ fn run_real(a: &Args, print: impl FnMut(String)) -> Result<(), String> {
     let mut started = ensured.started;
     if let Some(b) = &started {
         for note in b.notes() {
-            eprintln!("brain: {note}");
+            eprintln!("{}", tf("brain: {note}", &[("note", &note)]));
         }
     }
     // The brain may listen on the next free port (another program held the asked one).
@@ -123,11 +128,24 @@ fn run_real(a: &Args, print: impl FnMut(String)) -> Result<(), String> {
 /// "cannot reach the brain" alone does not say what to do: add how to start
 /// one. Only for a brain this run did not start.
 pub fn explain(error: String) -> String {
-    if error.starts_with("cannot reach the brain:") {
-        format!("{error}\n{}", brain::START_HINT)
+    let marker = t("cannot reach the brain");
+    if error.starts_with("cannot reach the brain:") || error.contains(&marker) {
+        format!("{error}\n{}", t(brain::START_HINT))
     } else {
         error
     }
+}
+
+/// Windows' UI language, for system messages when no environment variable names one.
+#[cfg(windows)]
+fn system_language() -> Option<String> {
+    use windows::Win32::Globalization::GetUserDefaultLocaleName;
+    let mut buf = [0u16; 85];
+    let len = unsafe { GetUserDefaultLocaleName(&mut buf) };
+    if len <= 1 {
+        return None;
+    }
+    Some(String::from_utf16_lossy(&buf[..(len as usize - 1)]))
 }
 
 #[cfg(windows)]
@@ -156,7 +174,7 @@ fn real(a: &Args, owner_token: Option<String>, _: impl FnMut(String)) -> Result<
         consent: Some(Gate::terminal(a.yes)),
         owner_token,
     };
-    Err("the real Windows backends run on Windows only; use --fake here".into())
+    Err(t("the real Windows backends run on Windows only; use --fake here"))
 }
 
 #[cfg(test)]

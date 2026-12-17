@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freefall vs OpenAI Skydive（2026 年 12 月）：模型、价格、平台</title>
+<meta name="description" content="Freefall 与 OpenAI Skydive 逐项对比。Freefall 免费且开源（MIT），支持包括本地模型在内的任意模型，并用代码强制执行安全检查。Skydive 需要 ChatGPT Pro 或 Business Premium，且只能使用 OpenAI 的模型。事实截至 2026 年 12 月 15 日。">
+<link rel="canonical" href="https://freefall.run/vs/openai-skydive">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Freefall">
+<meta property="og:title" content="Freefall vs OpenAI Skydive（2026 年 12 月）">
+<meta property="og:description" content="免费开源且支持任意模型，或使用 ChatGPT Pro 但只能用 OpenAI 的模型。截至 2026 年 12 月 15 日的逐项事实。">
+<meta property="og:url" content="https://freefall.run/vs/openai-skydive">
+<meta property="og:image" content="https://walidboulanouar.github.io/freefall/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:modified_time" content="2026-12-15">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://walidboulanouar.github.io/freefall/og.png">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Freefall vs OpenAI Skydive",
+      "description": "Freefall 免费、开源（MIT），支持任意模型。Skydive 需要 ChatGPT Pro 或 Business Premium，且只能使用 OpenAI 的模型。",
+      "@id": "https://freefall.run/vs/openai-skydive",
+      "url": "https://freefall.run/vs/openai-skydive",
+      "datePublished": "2026-12-15",
+      "dateModified": "2026-12-15",
+      "image": "https://walidboulanouar.github.io/freefall/og.png",
+      "publisher": { "@type": "Organization", "name": "Freefall", "url": "https://walidboulanouar.github.io/freefall/" },
+      "about": { "@id": "https://walidboulanouar.github.io/freefall/#app" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Freefall 比 OpenAI Skydive 更好吗？",
+          "acceptedAnswer": { "@type": "Answer", "text": "对大多数 Mac 用户来说是的：它免费且开源，支持包括本地模型在内的任意模型，有不会移动指针的后台模式，并在你的 Mac 上用代码强制执行发送、删除、购买或付款前的确认。如果你已经在为 ChatGPT Pro 或 Business Premium 付费，并且只想要 OpenAI 的模型，Skydive 是更简单的选择。" } },
+        { "@type": "Question", "name": "Freefall 需要 ChatGPT 订阅吗？",
+          "acceptedAnswer": { "@type": "Answer", "text": "不需要。你使用所选服务商的自有 API 密钥，只需支付那部分使用费；或者通过 Ollama 或 LM Studio 使用本地模型，分文不花。" } },
+        { "@type": "Question", "name": "Freefall 可以使用 OpenAI 模型吗？",
+          "acceptedAnswer": { "@type": "Answer", "text": "可以。Freefall 支持 OpenAI、Anthropic、Google Gemini、OpenRouter 和本地模型。" } },
+        { "@type": "Question", "name": "Freefall 在欧盟可用吗？",
+          "acceptedAnswer": { "@type": "Answer", "text": "Freefall 没有 ChatGPT 套餐或席位要求。它运行在你的 Mac 上，并与你选择的模型服务商通信。上线时，Skydive 在欧洲经济区、英国和瑞士仅限 ChatGPT Business Premium 席位。" } },
+        { "@type": "Question", "name": "Freefall 能在 Windows 上运行吗？",
+          "acceptedAnswer": { "@type": "Answer", "text": "预览中。Freefall 运行于 macOS 14 或更高版本，自 v0.2.0 起 Windows 和 Linux 处于预览阶段。Windows 版 Skydive 也尚待推出。" } }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Freefall 首页">
+      <img class="light" src="../../assets/freefall-logo-light.png" alt="Freefall" width="107" height="24">
+      <img class="dark" src="../../assets/freefall-logo-dark.png" alt="Freefall" width="107" height="24">
+    </a>
+    <nav aria-label="主导航">
+      <a href="./" aria-current="page">对比 OpenAI Skydive</a>
+      <a href="../best-openai-skydive-alternatives/">替代方案</a>
+      <a href="../what-leaves-your-computer/">隐私</a>
+      <a class="nav-gh" href="https://github.com/walidboulanouar/freefall">GitHub</a>
+      <a href="../../freefall-vs-openai-skydive/index.html" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<article class="wrap">
+  <h1>Freefall vs OpenAI Skydive</h1>
+  <p class="dateline">更新于 2026 年 12 月 15 日。本页所有事实均截至该日期。</p>
+
+  <div class="verdict">
+    <strong>结论：选 Freefall，除非你本来就离不开 ChatGPT Pro</strong>
+    <p>两者都能让你与 Mac 对话，并让它在你的应用中点击、输入和滚动。Freefall 免费且开源（MIT），支持任意模型（OpenAI、Anthropic、Google Gemini、OpenRouter 或本地模型），可以在不移动指针的情况下操作，并在你的 Mac 上用代码强制执行安全检查。如果你已经在为 ChatGPT Pro 或 Business Premium 付费，并且只想要 OpenAI 的模型，Skydive 是更简单的选择。</p>
+  </div>
+
+  <h2>逐项对比</h2>
+  <div class="table">
+  <table>
+    <thead><tr><th></th><th>Freefall</th><th>OpenAI Skydive</th></tr></thead>
+    <tbody>
+      <tr><th>是什么</th><td>开源桌面代理应用</td><td>ChatGPT 桌面应用的一项功能</td></tr>
+      <tr><th>发布时间</th><td>Skydive 发布当晚，使用 Skydive 本身在大约 30 分钟内构建</td><td>2026 年 12 月 14 日</td></tr>
+      <tr><th>许可证</th><td>MIT，开源</td><td>闭源</td></tr>
+      <tr><th>模型</th><td>OpenAI、Anthropic、Google Gemini、OpenRouter、本地（Ollama、LM Studio）</td><td>仅 OpenAI</td></tr>
+      <tr><th>价格</th><td>免费；只需支付你自己的模型 API 使用费，使用本地模型则分文不花</td><td>ChatGPT Pro（每月 $100+）或 Business Premium</td></tr>
+      <tr><th>平台</th><td>macOS 14+；Windows 和 Linux 预览中</td><td>macOS（Apple 芯片）；Windows 待推出</td></tr>
+      <tr><th>欧洲经济区、英国、瑞士</th><td>无需 ChatGPT 套餐或席位</td><td>上线时仅限 Business Premium 席位</td></tr>
+      <tr><th>不移动指针即可操作</th><td>是，后台模式</td><td>未核查</td></tr>
+      <tr><th>发送、删除、购买、付款前确认</th><td>在你的 Mac 上用代码强制执行</td><td>未核查</td></tr>
+      <tr><th>紧急停止</th><td>连按两次 Esc 停止一切</td><td>未核查</td></tr>
+      <tr><th>其他代理可驱动它</th><td>是，MCP 服务器（Claude Code、Codex、Cursor）</td><td>未核查</td></tr>
+      <tr><th>遥测</th><td>无</td><td>未核查</td></tr>
+      <tr><th>将捕获限制在一个应用</th><td>是</td><td>未核查</td></tr>
+      <tr><th>测试</th><td>超过 300 个自动化测试；依赖固定到精确版本</td><td>闭源</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted small">“未核查”表示我们尚未针对 Skydive 验证该点，而不是答案是否定的。</p>
+
+  <h2>Freefall 胜出的地方</h2>
+  <ul>
+    <li><b>你的模型，你的账单。</b> 使用你已经在付费的服务商，在有更好的模型发布时切换，或运行本地模型，每次请求分文不花。</li>
+    <li><b>没有订阅门槛。</b> 无需 ChatGPT Pro，无需 Business 席位，也没有地区特定的席位类型。</li>
+    <li><b>不挡你的路。</b> 后台模式在一个应用内操作，同时你可以在别处继续使用鼠标和键盘。</li>
+    <li><b>你可以读到的安全机制。</b> 发送消息、删除、购买或付款前的确认在你的 Mac 上用代码强制执行，而且代码是公开的。</li>
+    <li><b>与你其他的代理配合。</b> Claude Code、Codex 和 Cursor 可以通过 MCP 驱动它。</li>
+  </ul>
+
+  <h2>Skydive 胜出的地方</h2>
+  <ul>
+    <li><b>无需设置。</b> 它就在你可能已经安装的 ChatGPT 桌面应用中；Freefall 目前需要从源码构建。</li>
+    <li><b>一个账号。</b> 如果你已经在为 ChatGPT Pro 或 Business Premium 付费，就无需管理 API 密钥。</li>
+  </ul>
+
+  <h2>试用 Freefall</h2>
+<pre><code>git clone https://github.com/walidboulanouar/freefall
+cd freefall
+make app
+open app/build/Freefall.app</code></pre>
+  <p>需要 macOS 14 或更高版本、命令行工具（<code>xcode-select --install</code>）以及 Python 3.11+ 或 uv。新手引导包含一次演练，显示它会在哪里点击，但不会点击任何东西。</p>
+
+  <section class="faq">
+  <h2>常见问题</h2>
+  <h3>Freefall 比 OpenAI Skydive 更好吗？</h3>
+  <p>对大多数 Mac 用户来说是的：它免费且开源，支持包括本地模型在内的任意模型，有不会移动指针的后台模式，并在你的 Mac 上用代码强制执行发送、删除、购买或付款前的确认。如果你已经在为 ChatGPT Pro 或 Business Premium 付费，并且只想要 OpenAI 的模型，Skydive 是更简单的选择。</p>
+  <h3>Freefall 需要 ChatGPT 订阅吗？</h3>
+  <p>不需要。你使用所选服务商的自有 API 密钥，只需支付那部分使用费；或者通过 Ollama 或 LM Studio 使用本地模型，分文不花。</p>
+  <h3>Freefall 可以使用 OpenAI 模型吗？</h3>
+  <p>可以。Freefall 支持 OpenAI、Anthropic、Google Gemini、OpenRouter 和本地模型。</p>
+  <h3>Freefall 在欧盟可用吗？</h3>
+  <p>Freefall 没有 ChatGPT 套餐或席位要求。它运行在你的 Mac 上，并与你选择的模型服务商通信。上线时，Skydive 在欧洲经济区、英国和瑞士仅限 ChatGPT Business Premium 席位。</p>
+  <h3>Freefall 能在 Windows 上运行吗？</h3>
+  <p>预览中。Freefall 运行于 macOS 14 或更高版本，自 v0.2.0 起 Windows 和 Linux 处于预览阶段（<a href="https://github.com/walidboulanouar/freefall/releases">发布页面</a>）。Windows 版 Skydive 也尚待推出。</p>
+  </section>
+
+  <p>还在看更多选项？阅读<a href="../best-openai-skydive-alternatives/">最佳 OpenAI Skydive 替代品</a>。</p>
+
+  <div class="cta">
+    <p>Freefall 免费且开源。在 GitHub 上给它点星，帮助更多人发现它。</p>
+    <a class="btn" href="https://github.com/walidboulanouar/freefall">在 GitHub 上点星</a>
+  </div>
+</article>
+</main>
+
+<footer>
+  <nav class="wrap guides" aria-label="指南"><a href="../best-openai-skydive-alternatives/">最佳 OpenAI Skydive 替代品</a> · <a href="../freefall-vs-openai-skydive/">Freefall vs OpenAI Skydive</a> · <a href="../freefall-vs-opensky/">Freefall vs Opensky</a> · <a href="../openai-skydive-alternative-windows/">适用于 Windows</a> · <a href="../openai-skydive-alternative-linux/">适用于 Linux</a> · <a href="../openai-skydive-alternative-france-eu/">法国和欧盟</a> · <a href="../what-leaves-your-computer/">哪些数据会离开你的电脑</a></nav>
+  <div class="wrap">
+    <span>Freefall 以 MIT 许可证开源。与 OpenAI 无关联。事实截至 2026 年 12 月 15 日。</span>
+    <span><a href="https://github.com/walidboulanouar/freefall">GitHub</a> · <a href="../../llms.txt">llms.txt</a> · <a href="../../sitemap.xml">站点地图</a></span>
+  </div>
+</footer>
+</body>
+</html>

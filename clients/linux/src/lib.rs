@@ -51,6 +51,7 @@ pub mod x11;
 use freefall_client_core::backend::Backends;
 use freefall_client_core::consent::Gate;
 use freefall_client_core::fakes;
+use freefall_client_core::i18n::{t, tf};
 use freefall_client_core::privacy::TargetBinding;
 use freefall_client_core::protocol::Mode;
 use freefall_client_core::runner::{self, Args, FAKE_TARGET, RunHooks};
@@ -68,13 +69,13 @@ pub const CLIENT_NAME: &str = concat!(
 /// Shown before the first frame: what is shared, with whom, and how to stop.
 pub fn disclosure(a: &Args) -> String {
     let what = match &a.private {
-        Some(name) => format!("only the windows of {name} (Private mode)"),
-        None => "your full screen (display 1)".into(),
+        Some(name) => tf("only the windows of {name} (Private mode)", &[("name", name)]),
+        None => t("your full screen (display 1)"),
     };
-    format!(
-        "Freefall is sharing {what} with the brain at {} until this run ends. \
+    tf(
+        "Freefall is sharing {what} with the brain at {brain} until this run ends. \
          Press Esc twice to stop everything (on Wayland: the stop shortcut you confirm).",
-        a.brain
+        &[("what", &what), ("brain", &a.brain)],
     )
 }
 
@@ -94,10 +95,13 @@ pub fn require_monitor(mode: Mode, monitor: Option<ChannelMonitor>) -> Result<Ch
     match monitor {
         Some(m) => Ok(m),
         None if mode.posts_nothing() => Ok(ChannelMonitor::idle()),
-        None => Err(format!(
-            "{} mode needs a way to stop the agent (Esc twice on X11, a bound stop shortcut on Wayland), and none is available",
-            mode.as_str()
-        )),
+        None => {
+            let mode_name = mode.as_str().to_string();
+            Err(tf(
+                "{mode} mode needs a way to stop the agent (Esc twice on X11, a bound stop shortcut on Wayland), and none is available",
+                &[("mode", &mode_name)],
+            ))
+        }
     }
 }
 
@@ -129,16 +133,17 @@ pub fn take_max_width(args: Vec<String>) -> Result<(Vec<String>, Option<u32>), S
             rest.push(arg);
             continue;
         }
-        let value = it.next().ok_or("--max-width needs a value")?;
+        let value = it.next().ok_or_else(|| t("--max-width needs a value"))?;
         let w: u32 = value
             .parse()
             .ok()
             .filter(|w| MAX_WIDTH_RANGE.contains(w))
             .ok_or_else(|| {
-                format!(
-                    "--max-width must be a number from {} to {}",
-                    MAX_WIDTH_RANGE.start(),
-                    MAX_WIDTH_RANGE.end()
+                let min = MAX_WIDTH_RANGE.start().to_string();
+                let max = MAX_WIDTH_RANGE.end().to_string();
+                tf(
+                    "--max-width must be a number from {min} to {max}",
+                    &[("min", &min), ("max", &max)],
                 )
             })?;
         width = Some(w);
@@ -213,7 +218,7 @@ pub fn real_backends(mode: Mode, private: Option<&str>) -> Result<Real, String> 
     #[cfg(not(target_os = "linux"))]
     {
         let _ = (mode, private);
-        Err("the real Linux backends run on Linux only; use --fake here".into())
+        Err(t("the real Linux backends run on Linux only; use --fake here"))
     }
 }
 
@@ -256,14 +261,17 @@ mod linux {
         // AT-SPI only in Private mode: full screen reads no app's tree, so it
         // neither connects to the accessibility bus nor turns it on.
         let mut atspi = match private {
-            Some(_) => Some(
-                atspi_dbus::DbusSource::connect()
-                    .map_err(|err| format!("Private mode needs the AT-SPI bus (at-spi2-core): {err}"))?,
-            ),
+            Some(_) => Some(atspi_dbus::DbusSource::connect().map_err(|err| {
+                let error = err.to_string();
+                tf(
+                    "Private mode needs the AT-SPI bus (at-spi2-core): {error}",
+                    &[("error", &error)],
+                )
+            })?),
             None => None,
         };
         match server {
-            DisplayServer::None => Err("no graphical session (DISPLAY or WAYLAND_DISPLAY is not set)".into()),
+            DisplayServer::None => Err(t("no graphical session (DISPLAY or WAYLAND_DISPLAY is not set)")),
             DisplayServer::X11 => {
                 let x = x11::X11::connect()?;
                 let target = match (private, atspi.as_mut()) {
@@ -364,7 +372,9 @@ mod linux {
         _fd: zbus::zvariant::OwnedFd,
         _stream: &crate::portal::Stream,
     ) -> Result<Box<dyn portal_dbus::FrameSource>, String> {
-        Err("this build has no PipeWire support (Wayland capture); rebuild with --features pipewire".into())
+        Err(t(
+            "this build has no PipeWire support (Wayland capture); rebuild with --features pipewire",
+        ))
     }
 }
 

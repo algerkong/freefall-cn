@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::{t, tf};
+
 /// The file the accepted recipients live in, under `~/.freefall`.
 pub const FILE: &str = "client-consent.json";
 
@@ -70,11 +72,19 @@ impl Gate {
 
     fn remember(&self, accepted: BTreeSet<String>) -> Result<(), String> {
         let Some(path) = &self.path else { return Ok(()) };
+        let keep_error = |where_: &Path, e: std::io::Error| {
+            let shown = where_.display().to_string();
+            let error = e.to_string();
+            tf(
+                "cannot keep the consent in {dir}: {error}",
+                &[("dir", &shown), ("error", &error)],
+            )
+        };
         if let Some(dir) = path.parent() {
-            create_private_dir(dir).map_err(|e| format!("cannot keep the consent in {}: {e}", dir.display()))?;
+            create_private_dir(dir).map_err(|e| keep_error(dir, e))?;
         }
         let text = serde_json::to_string_pretty(&Stored { accepted }).expect("a set of strings serializes");
-        std::fs::write(path, text).map_err(|e| format!("cannot keep the consent in {}: {e}", path.display()))
+        std::fs::write(path, text).map_err(|e| keep_error(path, e))
     }
 
     /// Ok once the user accepted every name in `recipients` (now or on an
@@ -87,31 +97,36 @@ impl Gate {
             .filter(|r| !before.as_ref().is_some_and(|a| a.contains(*r)))
             .collect();
         if before.is_some() && new.is_empty() {
-            output("consent: accepted on an earlier run for these recipients".into());
+            output(t("consent: accepted on an earlier run for these recipients"));
             output_sharing(&self.sharing, output);
             return Ok(());
         }
         let whom = if recipients.is_empty() {
-            "the brain on this computer; it names no hosted service".to_string()
+            t("the brain on this computer; it names no hosted service")
         } else {
             recipients.join(", ")
         };
         if self.yes {
-            output(format!("consent: accepted with --yes for {whom}"));
+            output(tf("consent: accepted with --yes for {whom}", &[("whom", &whom)]));
         } else {
             let changed = if before.is_some() {
                 let names: Vec<&str> = new.iter().map(|s| s.as_str()).collect();
+                let joined = names.join(", ");
                 format!(
-                    " The recipients changed since you last accepted: {} is new.",
-                    names.join(", ")
+                    " {}",
+                    tf(
+                        "The recipients changed since you last accepted: {names} is new.",
+                        &[("names", &joined)]
+                    )
                 )
             } else {
                 String::new()
             };
-            let question = format!(
+            let question = tf(
                 "Freefall sends your screen, the text you type and the text of the app you use to {whom}, \
                  while this run lasts.{changed} No screen is sent before you accept. \
-                 Press Enter to accept, or type n and Enter to stop: "
+                 Press Enter to accept, or type n and Enter to stop: ",
+                &[("whom", &whom), ("changed", &changed)],
             );
             let answer = (self.ask)(&question);
             let yes = answer.as_deref().is_some_and(|a| {
@@ -120,14 +135,15 @@ impl Gate {
             });
             if !yes {
                 return Err(match answer {
-                    None => "no screen sent: Freefall needs your yes before the first frame, and no one could \
-                             answer (no terminal). Run it in a terminal, or add --yes to accept the recipients \
-                             it names."
-                        .into(),
-                    Some(_) => "no screen sent: you did not accept".into(),
+                    None => t(
+                        "no screen sent: Freefall needs your yes before the first frame, and no one could \
+                         answer (no terminal). Run it in a terminal, or add --yes to accept the recipients \
+                         it names.",
+                    ),
+                    Some(_) => t("no screen sent: you did not accept"),
                 });
             }
-            output(format!("consent: accepted for {whom}"));
+            output(tf("consent: accepted for {whom}", &[("whom", &whom)]));
         }
         let mut accepted = before.unwrap_or_default();
         accepted.extend(recipients.iter().cloned());

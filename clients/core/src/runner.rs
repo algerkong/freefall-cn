@@ -16,6 +16,7 @@ use crate::backend::Backends;
 use crate::consent;
 use crate::disclosure;
 use crate::fakes;
+use crate::i18n::{t, tf};
 use crate::owner;
 use crate::privacy::{CaptureScope, TargetBinding, private_display};
 use crate::protocol::{BrainEvent, DEFAULT_BRAIN_URL, Mode};
@@ -47,17 +48,28 @@ pub fn parse_args(args: &[String]) -> Result<Args, String> {
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {
-        let mut value = || it.next().cloned().ok_or(format!("{flag} needs a value"));
+        let mut value = || {
+            it.next()
+                .cloned()
+                .ok_or_else(|| tf("{flag} needs a value", &[("flag", flag)]))
+        };
         match flag.as_str() {
             "--brain" => a.brain = value()?,
             "--text" => a.text = Some(value()?),
-            "--mode" => a.mode = Mode::parse(&value()?).ok_or("mode is dry-run, background, guide or drive")?,
+            "--mode" => {
+                a.mode = Mode::parse(&value()?).ok_or_else(|| t("mode is dry-run, background, guide or drive"))?
+            }
             "--private" => a.private = Some(value()?),
-            "--seconds" => a.seconds = value()?.parse().map_err(|_| "seconds must be a number")?,
+            "--seconds" => a.seconds = value()?.parse().map_err(|_| t("seconds must be a number"))?,
             "--fake" => a.fake = true,
             "--yes" => a.yes = true,
-            "--help" | "-h" => return Err(USAGE.into()),
-            other => return Err(format!("unknown argument {other}\n{USAGE}")),
+            "--help" | "-h" => return Err(t(USAGE)),
+            other => {
+                return Err(tf(
+                    "unknown argument {argument}\n{usage}",
+                    &[("argument", other), ("usage", &t(USAGE))],
+                ));
+            }
         }
     }
     // TODO(drive): drive stays refused until (1) a consent flow exists and
@@ -69,15 +81,19 @@ pub fn parse_args(args: &[String]) -> Result<Args, String> {
     // refused outside the target in Private mode (keys::require_on_target).
     // All are built and tested with fakes; none has run on Windows yet.
     if a.mode == Mode::Drive {
-        return Err("drive mode needs the app's consent flow, which this headless client does not have".into());
+        return Err(t(
+            "drive mode needs the app's consent flow, which this headless client does not have",
+        ));
     }
     // Background acts only on a bound app, and only --private binds one: a full
     // screen session would answer every acting line with no_target_app (#1155).
     if a.mode == Mode::Background && a.private.is_none() {
-        return Err("background mode acts on one app: add --private APP, for example --private notepad".into());
+        return Err(t(
+            "background mode acts on one app: add --private APP, for example --private notepad",
+        ));
     }
     if a.text.as_ref().is_some_and(|text| text.trim().is_empty()) {
-        return Err("--text needs a non-empty request".into());
+        return Err(t("--text needs a non-empty request"));
     }
     Ok(a)
 }
@@ -107,8 +123,8 @@ pub fn exit_code(result: Result<(), String>) -> i32 {
     match result {
         Ok(()) => 0,
         Err(e) => {
-            eprintln!("error: {e}");
-            if e.starts_with(ANOTHER_FREEFALL) {
+            eprintln!("{}", tf("error: {error}", &[("error", &e)]));
+            if e.starts_with(ANOTHER_FREEFALL) || e.starts_with(&t(ANOTHER_FREEFALL)) {
                 ANOTHER_FREEFALL_EXIT
             } else {
                 1
@@ -207,7 +223,7 @@ pub fn run_with_output(
 ) -> Result<(), String> {
     // Don't submit a task the client would abandon at once.
     if a.text.is_some() && a.seconds == 0 {
-        return Err(TASK_TIMEOUT.into());
+        return Err(t(TASK_TIMEOUT));
     }
     let mut cfg = ClientConfig::new(client_name);
     // A brain this launch started proves its token before anything is sent
@@ -219,10 +235,12 @@ pub fn run_with_output(
         // Select once. Capture still checks the bound instance on every frame.
         let display = if cfg.platform.as_deref() == Some("windows") {
             match backends.capture.displays().as_slice() {
-                [] => return Err("no display".into()),
+                [] => return Err(t("no display")),
                 [only] => only.id,
-                displays => private_display(hooks.target, displays, &backends.capture.windows())
-                    .ok_or_else(|| format!("no visible window of {name:?} on any display"))?,
+                displays => private_display(hooks.target, displays, &backends.capture.windows()).ok_or_else(|| {
+                    let shown = format!("{name:?}");
+                    tf("no visible window of {name} on any display", &[("name", &shown)])
+                })?,
             }
         } else {
             1
@@ -233,15 +251,22 @@ pub fn run_with_output(
             name: name.clone(),
         };
     }
-    let t = WsTransport::connect(&a.brain, Duration::from_secs(5))?;
-    let mut c = Client::new(cfg, t, backends);
+    let transport = WsTransport::connect(&a.brain, Duration::from_secs(5))?;
+    let mut c = Client::new(cfg, transport, backends);
     c.set_user_monitor(hooks.user_events);
     let created = c.start(Duration::from_secs(5))?;
-    output(format!("session {} with {}", created.session, created.brain));
+    output(tf(
+        "session {session} with {brain}",
+        &[("session", &created.session), ("brain", &created.brain)],
+    ));
     if verified {
-        output("brain verified: it is the brain this launch started".into());
+        output(t("brain verified: it is the brain this launch started"));
     } else {
-        output(format!("{NOT_VERIFIED} at {}", a.brain));
+        let not_verified = t(NOT_VERIFIED);
+        output(tf(
+            "{not_verified} at {url}",
+            &[("not_verified", &not_verified), ("url", &a.brain)],
+        ));
     }
     output(disclosure::line(&created, &disclosure::env_base_url));
     // No request, no frame: a bare launch (the Linux menu entry, the Windows
@@ -249,7 +274,7 @@ pub fn run_with_output(
     // binaries give such a run the fake backends, so no screen backend (on
     // Wayland, the screen-share dialog) is even opened.
     let Some(text) = &a.text else {
-        output(NO_SCREEN_SENT.into());
+        output(t(NO_SCREEN_SENT));
         return Ok(());
     };
     // Real runs: the user accepts the recipients before the first frame.
@@ -266,7 +291,7 @@ pub fn run_with_output(
     if !sent {
         // A refused first capture (Private-mode plan or guard) used to leave
         // no trace: the run exited 0 with nothing on screen (#793).
-        output("first capture sent no frame".into());
+        output(t("first capture sent no frame"));
     }
     c.send_text(text)?;
     let start = Instant::now();
@@ -283,13 +308,14 @@ pub fn run_with_output(
         ));
     }
     for s in &c.said {
-        output(format!("say: {s}"));
+        output(tf("say: {text}", &[("text", s)]));
     }
     if c.stopped() {
-        output("stopped: Esc pressed twice".into());
+        output(t("stopped: Esc pressed twice"));
     }
     if !released.is_empty() {
-        output(format!("released: {}", released.join(", ")));
+        let joined = released.join(", ");
+        output(tf("released: {released}", &[("released", &joined)]));
     }
     // Windows Background input refusals, one hint per command (public #900).
     for hint in c.refusal_hints() {
@@ -346,9 +372,9 @@ fn wait_for_task<T: Transport>(
             return Ok(()); // Esc twice while a batch ran
         }
         match event {
-            Some(BrainEvent::TaskUpdated(t)) => match t.state.as_str() {
+            Some(BrainEvent::TaskUpdated(task)) => match task.state.as_str() {
                 "done" => return Ok(()),
-                "stopped" => return Err("task stopped".into()),
+                "stopped" => return Err(t("task stopped")),
                 _ => {}
             },
             // The brain refused the request before any task existed: no task
@@ -367,7 +393,7 @@ fn wait_for_task<T: Transport>(
             last_frame = elapsed();
         }
     }
-    Err(TASK_TIMEOUT.into())
+    Err(t(TASK_TIMEOUT))
 }
 
 #[cfg(test)]

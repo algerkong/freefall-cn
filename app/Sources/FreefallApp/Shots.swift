@@ -27,6 +27,10 @@ enum Shots {
             app.appearance = NSAppearance(named: argv[i + 1] == "dark" ? .darkAqua : .aqua)
         }
         let state = sample()
+        if let i = argv.firstIndex(of: "--language"), i + 1 < argv.count {
+            // Screenshot helper: render a chosen interface language, e.g. zh-Hans.
+            state.language = AppLanguage(rawValue: argv[i + 1]) ?? .system
+        }
         let w: NSWindow
         switch name {
         case "popover", "popover-demo":

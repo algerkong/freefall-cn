@@ -130,9 +130,11 @@ pub fn place(asked: SocketAddr, probe: &dyn Fn(SocketAddr) -> Listener) -> Resul
     for port in asked.port().saturating_add(1)..=last {
         let addr = SocketAddr::new(asked.ip(), port);
         if probe(addr) == Listener::Nothing {
-            let moved = format!(
-                "Port {} is used by another program (not a Freefall brain), so Freefall's brain listens on {port} this time.",
-                asked.port()
+            let asked_port = asked.port().to_string();
+            let new_port = port.to_string();
+            let moved = crate::i18n::tf(
+                "Port {asked} is used by another program (not a Freefall brain), so Freefall's brain listens on {port} this time.",
+                &[("asked", &asked_port), ("port", &new_port)],
             );
             return Ok(Place::Start {
                 addr,
@@ -146,10 +148,18 @@ pub fn place(asked: SocketAddr, probe: &dyn Fn(SocketAddr) -> Listener) -> Resul
     } else {
         format!("ss -ltnp | grep :{p}")
     };
-    Err(format!(
-        "Port {p} is used by another program (not a Freefall brain), and so are ports {} to {last}. \
-         Close the program using port {p} (see which one with: {which}), then start Freefall again.",
-        p.saturating_add(1)
+    let first_more = p.saturating_add(1).to_string();
+    let p_text = p.to_string();
+    let last_text = last.to_string();
+    Err(crate::i18n::tf(
+        "Port {port} is used by another program (not a Freefall brain), and so are ports {first_more} to {last}. \
+         Close the program using port {port} (see which one with: {which}), then start Freefall again.",
+        &[
+            ("port", &p_text),
+            ("first_more", &first_more),
+            ("last", &last_text),
+            ("which", &which),
+        ],
     ))
 }
 

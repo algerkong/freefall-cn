@@ -17,6 +17,9 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from .console import pad
+from .i18n import t
+
 STATUS_FILE = Path("Library/Application Support/Freefall/readiness.json")
 APP_PLACES = (Path("/Applications/Freefall.app"), Path("Applications/Freefall.app"))
 SETTINGS = "System Settings > Privacy & Security"
@@ -54,15 +57,15 @@ def _age(checked_at: str, now: float) -> str:
     try:
         then = datetime.fromisoformat(checked_at.replace("Z", "+00:00")).timestamp()
     except ValueError:
-        return "at an unknown time"
+        return t("at an unknown time")
     s = max(0, int(now - then))
     if s < 90:
-        return "just now"
+        return t("just now")
     if s < 90 * 60:
-        return f"{round(s / 60)} min ago"
+        return t("{minutes} min ago", minutes=round(s / 60))
     if s < 36 * 3600:
-        return f"{round(s / 3600)} h ago"
-    return f"{round(s / 86400)} days ago"
+        return t("{hours} h ago", hours=round(s / 3600))
+    return t("{days} days ago", days=round(s / 86400))
 
 
 MIC_WORDS = {
@@ -78,40 +81,64 @@ def report(status: dict | None, app: Path | None, now: float | None = None) -> t
     now = time.time() if now is None else now
     if status is None:
         if app is None:
-            return ["Freefall.app: not found in /Applications or ~/Applications (CLI only)."], []
-        return [f"Freefall.app at {app}: no check recorded yet."], [
-            "Open Freefall.app once (open -a Freefall) so it records its own permissions, then run freefall doctor again. "
-            "The permissions listed at the top belong to this terminal, not to Freefall.app."
+            return [t("Freefall.app: not found in /Applications or ~/Applications (CLI only).")], []
+        return [t("Freefall.app at {app}: no check recorded yet.", app=app)], [
+            t(
+                "Open Freefall.app once (open -a Freefall) so it records its own permissions, then run freefall doctor again. "
+                "The permissions listed at the top belong to this terminal, not to Freefall.app."
+            )
         ]
     where = status.get("app_path") or (str(app) if app else "Freefall.app")
-    lines = [f"Freefall.app's own permissions (recorded by the app {_age(status['checked_at'], now)}, {where}):"]
-    lines.append(f"  {'Screen Recording':<17} {'ok' if status['screen_recording'] else 'MISSING'}")
-    lines.append(f"  {'Accessibility':<17} {'ok' if status['accessibility'] else 'MISSING'}")
-    lines.append(f"  {'Microphone':<17} {MIC_WORDS.get(status['microphone'], status['microphone'])}")
+    lines = [
+        t(
+            "Freefall.app's own permissions (recorded by the app {age}, {where}):",
+            age=_age(status["checked_at"], now),
+            where=where,
+        )
+    ]
+    lines.append(f"  {pad(t('Screen Recording'), 17)} {t('ok' if status['screen_recording'] else 'MISSING')}")
+    lines.append(f"  {pad(t('Accessibility'), 17)} {t('ok' if status['accessibility'] else 'MISSING')}")
+    lines.append(
+        f"  {pad(t('Microphone'), 17)} {t(MIC_WORDS.get(status['microphone'], str(status['microphone'])))}"
+    )
     talk = status.get("talk_shortcut_problem")
-    lines.append(f"  {'Talk shortcut':<17} {'ok' if not talk else 'NOT WORKING: ' + str(talk)}")
+    talk_text = t("ok") if not talk else t("NOT WORKING: {problem}", problem=talk)
+    lines.append(f"  {pad(t('Talk shortcut'), 17)} {talk_text}")
 
     fixes = []
-    tail = "turn on Freefall (not this terminal), then quit and reopen Freefall."
+    tail = t("turn on Freefall (not this terminal), then quit and reopen Freefall.")
     if not status["screen_recording"]:
         fixes.append(
-            "Freefall.app cannot see the screen: Screen Recording is off for Freefall. Open "
-            f"{SETTINGS} > Screen & System Audio Recording, {tail}"
+            t(
+                "Freefall.app cannot see the screen: Screen Recording is off for Freefall. Open {settings} > Screen & System Audio Recording, {tail}",
+                settings=SETTINGS,
+                tail=tail,
+            )
         )
     if not status["accessibility"]:
         fixes.append(
-            "Freefall.app cannot read or use other apps, so no screen is sent and nothing is clicked or typed: "
-            f"Accessibility is off for Freefall. Open {SETTINGS} > Accessibility (on macOS 27.3 and later: System & "
-            f"App Protection Override), {tail} Already on? Remove Freefall with - and add this copy with +."
+            t(
+                "Freefall.app cannot read or use other apps, so no screen is sent and nothing is clicked or typed: "
+                "Accessibility is off for Freefall. Open {settings} > Accessibility (on macOS 27.3 and later: System & "
+                "App Protection Override), {tail} Already on? Remove Freefall with - and add this copy with +.",
+                settings=SETTINGS,
+                tail=tail,
+            )
         )
     if status["microphone"] == "denied":
         fixes.append(
-            f"Freefall.app cannot hear you: the microphone is off for Freefall. Open {SETTINGS} > Microphone and "
-            "turn on Freefall, or type your request instead."
+            t(
+                "Freefall.app cannot hear you: the microphone is off for Freefall. Open {settings} > Microphone and "
+                "turn on Freefall, or type your request instead.",
+                settings=SETTINGS,
+            )
         )
     if talk:
         fixes.append(
-            f"Freefall.app's talk shortcut does not work: {talk} Pick another in Freefall > Settings > Shortcuts."
+            t(
+                "Freefall.app's talk shortcut does not work: {problem} Pick another in Freefall > Settings > Shortcuts.",
+                problem=talk,
+            )
         )
     return lines, fixes
 

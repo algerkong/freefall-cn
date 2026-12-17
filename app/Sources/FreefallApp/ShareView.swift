@@ -48,6 +48,7 @@ struct ShareConsent: View {
             }
         }
         .onAppear { apps = SettingsView.appChoices(state.privateApp) }
+        .environment(\.locale, L10n.locale(for: state.language))
     }
 }
 
@@ -70,5 +71,6 @@ struct DisclosureView: View {
         .padding(28)
         .frame(width: 480, height: 250, alignment: .topLeading)
         .background(P.surface)
+        .environment(\.locale, L10n.locale(for: state.language))
     }
 }
