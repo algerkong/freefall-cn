@@ -12,6 +12,8 @@
   <a href="https://github.com/walidboulanouar/freefall/actions/workflows/ci.yml"><img src="https://github.com/walidboulanouar/freefall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="许可证：MIT"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14 或更高版本">
+  <img src="https://img.shields.io/badge/Windows-preview-0078D4" alt="Windows 预览版">
+  <img src="https://img.shields.io/badge/Linux-preview-555555" alt="Linux 预览版">
 </p>
 
 <p align="center"><b>OpenAI Skydive 的头号开源替代品。说句话，它就点。</b></p>
@@ -20,11 +22,11 @@
   <img src="assets/freefall-hook-talk-small.gif" alt="运行中的 Freefall：你说出想要什么，Freefall 伙伴就飞到屏幕上正确的位置并完成操作。" width="420">
 </p>
 
-Freefall 是一款面向 macOS 的语音与屏幕代理，可搭配任意模型使用：OpenAI、Anthropic、Google Gemini、OpenRouter，或运行在你本机的模型。它会流式传输你的屏幕和语音，在你还在说话时就开始行动，并把快速判断交给快速的决策模型，让大模型只负责规划。
+Freefall 是一款面向 Mac、Windows 和 Linux（Windows 和 Linux 为预览版）的语音与屏幕代理，可搭配任意模型使用：OpenAI、Anthropic、Google Gemini、OpenRouter，或运行在你本机的模型。它会流式传输你的屏幕和语音，在你还在说话时就开始行动，并把快速判断交给快速的决策模型，让大模型只负责规划。
 
 ## 安装
 
-macOS 14 或更高版本，Apple 芯片；不支持 Intel Mac（[见下文](#intel-mac)）。Windows 和 Linux 处于预览阶段：Windows MSI（尚未签名）和 Linux AppImage 位于[发布页面](https://github.com/walidboulanouar/freefall/releases)。
+0.3.0 版（2026 年 12 月 17 日）支持 Mac、Windows 和 Linux。Mac：macOS 14 或更高版本，Apple 芯片；不支持 Intel Mac（[见下文](#intel-mac)）。Windows 和 Linux 处于预览阶段：Windows MSI（尚未签名）和 Linux AppImage 位于[发布页面](https://github.com/walidboulanouar/freefall/releases/latest)。
 
 <p>
   <a href="https://github.com/walidboulanouar/freefall/releases/latest/download/Freefall-macOS.dmg"><img src="https://img.shields.io/badge/Download-Freefall%20for%20macOS-black?style=for-the-badge&logo=apple" alt="下载 Freefall for macOS（DMG）"></a>
@@ -146,6 +148,10 @@ flowchart LR
 - **原生 macOS 应用。** 一款菜单栏应用，支持按住说话（按住说话快捷键，默认 ⌃Space）、显示它即将在哪里操作的屏幕伙伴，以及四种输入模式：演练、后台（在你的指针不动的情况下在另一个应用内工作）、操控和引导（只解释、指示和绘制，从不操作）。见 [macOS 应用](#macos-应用)。
 - **语音回复，默认关闭。** 回答以文字形式显示在屏幕上。打开“朗读回复”（设置 > 语音）后，每条回复在到达时都会在你的 Mac 上朗读，无需密钥也无需网络。OpenAI 语音为可选项。说话快捷键（默认 ⌃Space）或 Esc 可立即停止朗读。
 - **任意模型。** 一个 `vendor:model` 字符串即可选择规划器：OpenAI、Anthropic、Gemini、OpenRouter、Ollama、LM Studio、vLLM 或任何 OpenAI 兼容服务器。也可以使用你的 ChatGPT 套餐，无需 API 密钥，通过你已登录的 Codex CLI 接入。没有厂商 SDK；每个适配器都是一个轻量 HTTP 客户端。
+- **默认就是最佳模型。** 首次启动时，Freefall 会从公开基准测试（[BENCHMARKS.md](BENCHMARKS.md)）中挑选通过所有安全检查的最佳可用模型，并保留该选择。你手动选择的模型始终优先。
+- **使用 ChatGPT 登录（Mac）。** 一键运行 Codex 登录并切换到你的 ChatGPT 套餐，之前照常显示披露提示。
+- **全双工 Live 语音（可选）。** Google 的 gemini-live-duplex-1 在说话的同时也在听：说话盖过它，它的声音和正在执行的操作就会停止；说“stop”，工作就会停止。见[实时模式](#实时模式预览)。
+- **Windows 和 Linux 上首帧前先征得同意。** 客户端会列出所有会收到你屏幕的托管服务，在你同意之前不发送任何内容。
 - **连续屏幕。** 使用 ScreenCaptureKit 捕获，只发送发生变化的帧，并经过缩放和添加时间戳。支持 Retina 和多显示器。可通过 `--exclude-app <bundle id>` 将任意应用排除在捕获之外。
 - **语音输入。** 实时麦克风或 WAV 文件。你说话时就会检查部分转录，请求一完成代理便开始行动。
 - **语音留在你的 Mac 上。** `--stt whisper-local`（设置 > 语音 >“语音留在此 Mac 上”）在本机 127.0.0.1 上的本地 Whisper 服务器上把语音转成文字；其他主机、重定向和代理都会被拒绝。见[语音留在你的 Mac 上](#语音留在你的-mac-上)。
@@ -442,7 +448,7 @@ Cursor（`.cursor/mcp.json`）：
 |---|---|---|---|
 | 开源 | 是，MIT | 否 | 否（存在旧的 MIT 快照） |
 | 模型 | 任意：OpenAI、Anthropic、Gemini、OpenRouter、本地 | 仅 OpenAI | 由厂商选择 |
-| 平台 | macOS；Windows 和 Linux 预览中 | macOS | macOS 和 Windows |
+| 平台 | macOS、Windows 和 Linux（Windows 和 Linux 预览中） | macOS | macOS 和 Windows |
 | 价格 | 免费，只需支付你的模型使用费 | ChatGPT Pro，每月 $100 起 | 免费档，$20 和 $100 套餐 |
 
 其他产品的信息截至 2026 年 12 月。
@@ -562,9 +568,9 @@ openai-compatible = "https://your-gateway/v1"
 
 **应用说找不到它的大脑。** 在 Freefall 文件夹中运行 `make app`（它会记录大脑所在位置），然后点击重试。`make doctor` 会解释其他缺失的内容。
 
-**Windows 或 Linux？** 预览中。Freefall 运行于 macOS 14 或更高版本，v0.2.0 增加了 Windows 预览（MSI 安装程序，尚未签名）和 Linux 预览（适用于 X11 和 Wayland 的 AppImage），位于[发布页面](https://github.com/walidboulanouar/freefall/releases)。两者仍需要在真实机器上接受更多测试，因此可能会有粗糙之处，请报告你发现的问题。
+**Windows 或 Linux？** 可以，但为预览版。在 Mac 应用之外，v0.3.0 还提供 Windows 安装程序（MSI，尚未签名）和 Linux AppImage（X11 和 Wayland），位于[发布页面](https://github.com/walidboulanouar/freefall/releases/latest)。在两者上，在你同意所列服务之前不会捕获或发送任何内容。两者仍需要在真实机器上接受更多测试，因此可能会有粗糙之处，请报告你发现的问题。
 
-<a id="intel-mac"></a>**Intel Mac？** 在 v0.2.0 中不受支持，也未经测试。`Freefall-macOS.dmg` 仅为 Apple 芯片构建。源码安装（`make app`）会停在 `cryptography` 包：自 49 版起它不再为 Intel Mac 提供预构建 wheel，因此 pip 会尝试构建它，这就需要 Rust 工具链和 OpenSSL 3（macOS 只自带 LibreSSL）。Freefall 不会固定使用较旧的 `cryptography`，因为那些版本存在已知的安全公告。若仍想尝试，风险自负：使用 [rustup](https://rustup.rs) 安装 Rust，并安装 OpenSSL 3（例如 Homebrew 的 `openssl@3` 公式），然后运行 `export OPENSSL_DIR="$(brew --prefix openssl@3)"` 和 `make app`（[cryptography 安装文档](https://cryptography.io/en/latest/installation/#building-cryptography-on-macos)有详细说明）。其他部分在 Intel Mac 上可能仍无法工作。
+<a id="intel-mac"></a>**Intel Mac？** 不受支持，也未经测试；Freefall 会直接说明，而不是运行失败。`Freefall-macOS.dmg` 仅为 Apple 芯片构建。源码安装（`make app`）会停在 `cryptography` 包：自 49 版起它不再为 Intel Mac 提供预构建 wheel，因此 pip 会尝试构建它，这就需要 Rust 工具链和 OpenSSL 3（macOS 只自带 LibreSSL）。Freefall 不会固定使用较旧的 `cryptography`，因为那些版本存在已知的安全公告。若仍想尝试，风险自负：使用 [rustup](https://rustup.rs) 安装 Rust，并安装 OpenSSL 3（例如 Homebrew 的 `openssl@3` 公式），然后运行 `export OPENSSL_DIR="$(brew --prefix openssl@3)"` 和 `make app`（[cryptography 安装文档](https://cryptography.io/en/latest/installation/#building-cryptography-on-macos)有详细说明）。其他部分在 Intel Mac 上可能仍无法工作。
 
 ## 路线图
 

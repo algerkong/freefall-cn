@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Freefall：OpenAI Skydive 的开源替代品</title>
-<meta name="description" content="Freefall 是面向 macOS 的免费开源（MIT）OpenAI Skydive 替代品。与电脑对话，它就能看到屏幕并在你的应用中点击、输入和滚动，支持任意模型：OpenAI、Anthropic、Gemini、OpenRouter 或本地模型。">
+<meta name="description" content="Freefall 是面向 Mac、Windows 和 Linux 的免费开源（MIT）OpenAI Skydive 替代品。与电脑对话，它就能看到屏幕并在你的应用中点击、输入和滚动，支持任意模型：OpenAI、Anthropic、Gemini、OpenRouter 或本地模型。">
 <link rel="canonical" href="https://walidboulanouar.github.io/freefall/">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Freefall">
 <meta property="og:title" content="Freefall：OpenAI Skydive 的开源替代品">
-<meta property="og:description" content="与你的电脑对话。Freefall 看到屏幕并在你的应用中操作。免费、MIT、任意模型、macOS 14+。">
+<meta property="og:description" content="与你的电脑对话。Freefall 看到屏幕并在你的应用中操作。免费、MIT、任意模型，支持 Mac、Windows 和 Linux。">
 <meta property="og:url" content="https://walidboulanouar.github.io/freefall/">
 <meta property="og:image" content="https://walidboulanouar.github.io/freefall/og.png">
 <meta property="og:image:width" content="1200">
@@ -27,26 +27,32 @@
       "@type": "SoftwareApplication",
       "@id": "https://walidboulanouar.github.io/freefall/#app",
       "name": "Freefall",
-      "description": "OpenAI Skydive 的开源替代品。你与电脑对话，它就会看到屏幕并在你的应用中操作（点击、输入、滚动）。支持 OpenAI、Anthropic、Google Gemini、OpenRouter 或本地模型（Ollama、LM Studio）。",
+      "description": "OpenAI Skydive 的开源替代品，支持 Mac、Windows 和 Linux。你与电脑对话，它就会看到屏幕并在你的应用中操作（点击、输入、滚动）。支持 OpenAI、Anthropic、Google Gemini、OpenRouter 或本地模型（Ollama、LM Studio）。",
       "url": "https://walidboulanouar.github.io/freefall/",
       "sameAs": ["https://github.com/walidboulanouar/freefall"],
-      "downloadUrl": "https://github.com/walidboulanouar/freefall",
+      "downloadUrl": "https://github.com/walidboulanouar/freefall/releases/tag/v0.3.0",
+      "softwareVersion": "0.3.0",
       "applicationCategory": "UtilitiesApplication",
-      "operatingSystem": "macOS 14 或更高版本（Apple 芯片）",
+      "operatingSystem": "macOS 14 或更高版本（Apple 芯片）、Windows x64（预览）、Linux x86_64（预览）",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "featureList": [
-        "通过语音和文本控制你的 Mac",
+        "提供 Mac、Windows 和 Linux 下载（Windows 和 Linux 为预览版）",
+        "通过语音和文本控制你的电脑",
+        "全双工 Live 语音（可选）：说话盖过它就会停止，说 stop 工作就会停止",
+        "首次启动时从公开基准测试中挑选最佳可用模型",
+        "在 Mac 上使用 ChatGPT 登录",
         "看到屏幕并在你的应用中点击、输入和滚动",
         "任意模型：OpenAI、Anthropic、Google Gemini、OpenRouter、Ollama、LM Studio",
         "后台模式：在应用内操作而不移动鼠标指针",
         "MCP 服务器，让 Claude Code、Codex 和 Cursor 可以驱动它",
-        "发送消息、删除、购买或付款前确认，在你的 Mac 上用代码强制执行",
+        "发送消息、删除、购买或付款前确认，在你的电脑上用代码强制执行",
+        "在 Windows 和 Linux 上，你同意之前不会捕获或发送任何内容",
         "连按两次 Esc 停止一切",
         "无遥测"
       ],
-      "dateModified": "2026-12-15"
+      "dateModified": "2026-12-17"
     },
     {
       "@type": "WebSite",
@@ -78,60 +84,66 @@
 <main>
   <section class="hero wrap">
     <h1>OpenAI Skydive 的开源替代品</h1>
-    <p class="lede">与你的 Mac 对话。Freefall 看到屏幕，并用你选择的任意模型在你的应用中点击、输入和滚动。</p>
+    <p class="lede">与你的电脑对话。Freefall 看到屏幕，并用你选择的任意模型在你的应用中点击、输入和滚动。免费开源（MIT），支持 Mac、Windows 和 Linux。</p>
     <a class="btn" href="https://github.com/walidboulanouar/freefall">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z"/></svg>
       在 GitHub 上点星
     </a>
-    <p class="stars"><a href="https://github.com/walidboulanouar/freefall/stargazers">上线首日获得 1,200+ GitHub 星标</a>&nbsp;（截至 2026 年 12 月 15 日）</p>
+    <p class="stars"><a href="https://github.com/walidboulanouar/freefall/stargazers">24,000+ GitHub 星标和 4,300+ 个 fork</a>&nbsp;（截至 2026 年 12 月 17 日）</p>
     <div class="hero-media">
       <img src="../assets/freefall-hook-talk-small.gif" alt="运行中的 Freefall：你说出想要什么，Freefall 伙伴就飞到屏幕上正确的位置并完成操作。" width="600" height="600" loading="eager">
     </div>
   </section>
 
   <section class="wrap">
+    <h2 id="whats-new">v0.3.0 新功能</h2>
+    <p class="muted small">发布于 2026 年 12 月 17 日。<a href="https://github.com/walidboulanouar/freefall/releases/tag/v0.3.0">发布说明与下载</a>。</p>
+    <p>自 0.2.0 以来约 200 项改动，其中大部分来自测试 0.2.0 的用户反馈或贡献。</p>
+    <ul>
+      <li><b>Mac、Windows 和 Linux 下载。</b> 同一个发布版本提供 Mac 应用、Windows 安装程序和 Linux AppImage。Windows 和 Linux 为预览版。</li>
+      <li><b>全双工 Live 语音（可选）。</b> Google 的 gemini-live-duplex-1 在说话的同时也在听：说话盖过它，它的声音和正在执行的操作就会停止；说“stop”，工作就会停止。</li>
+      <li><b>为你挑选最佳模型。</b> 首次启动时，Freefall 会从<a href="https://github.com/walidboulanouar/freefall/blob/main/BENCHMARKS.md">公开基准测试</a>中挑选通过所有安全检查的最佳可用模型。你手动选择的模型始终优先。</li>
+      <li><b>在 Mac 上使用 ChatGPT 登录。</b> 一键运行 Codex 登录并切换到你的 ChatGPT 套餐，之前照常显示披露提示。</li>
+      <li><b>Windows 和 Linux 上首帧前先征得同意。</b> 在你同意之前不会捕获或发送任何内容。客户端会列出所有会收到你屏幕的服务，并只询问一次。</li>
+      <li><b>按住说话始终能听到你。</b> 当你的语音转文字没有密钥或不可用时，Freefall 会使用电脑上已有的语音模型。</li>
+    </ul>
+
     <h2 id="install">安装</h2>
-    <p>你需要 macOS 14 或更高版本、Apple 芯片、命令行工具和 Python 3.11+（或 <a href="https://docs.astral.sh/uv/">uv</a>）。不需要 Xcode。</p>
-<pre><code><span class="c"># 1. 如果尚未安装命令行工具</span>
-xcode-select --install
-
-<span class="c"># 2. 获取 Freefall 并构建它（Python 大脑 + Freefall.app）</span>
-git clone https://github.com/walidboulanouar/freefall
-cd freefall
-make app
-
-<span class="c"># 3. 打开它</span>
-open app/build/Freefall.app</code></pre>
-    <p>新手引导会请求三项 macOS 权限，让你选择模型并粘贴其密钥（保存在你的登录钥匙串中），然后运行一次演练，显示它会在哪里点击，但不会点击任何东西。还没有密钥？选择 <b>演示</b>，这是一个无需密钥、无需网络的脚本化模型。</p>
+    <p><b>Mac</b>（macOS 14 或更高版本，Apple 芯片）：下载 <a href="https://github.com/walidboulanouar/freefall/releases/latest/download/Freefall-macOS.dmg"><code>Freefall-macOS.dmg</code></a>，应用和大脑打包在一起，无需 Python 或命令行工具。它尚未使用 Apple Developer ID 签名，所以首次打开后，请在系统设置 &gt; 隐私与安全性 中点<b>仍要打开</b>。或者在终端用一行命令安装，它会根据发布版本的 <code>SHA256SUMS</code> 校验下载内容并跳过上述步骤：</p>
+<pre><code>curl -fsSL https://walidboulanouar.github.io/freefall/install.sh | sh</code></pre>
+    <p><b>Windows</b>（预览）：<a href="https://github.com/walidboulanouar/freefall/releases/latest/download/Freefall-windows-x64.msi"><code>Freefall-windows-x64.msi</code></a>，Windows 客户端及其大脑合一的安装程序。它尚未签名，首次运行时 SmartScreen 可能会警告。</p>
+    <p><b>Linux</b> x86_64（预览）：<a href="https://github.com/walidboulanouar/freefall/releases/latest/download/Freefall-linux-x86_64.AppImage"><code>Freefall-linux-x86_64.AppImage</code></a>。使其可执行（<code>chmod +x Freefall-linux-x86_64.AppImage</code>）并运行，或使用同一行安装命令。</p>
+    <p>在 Mac 上，新手引导会使用你已在用的代理登录（或粘贴密钥，保存在登录钥匙串中），请求权限并挑选语音模型。“先看看效果”会在任何设置之前展示一次安全的演练。如果想从源码构建，请参阅 <a href="https://github.com/walidboulanouar/freefall#readme">README</a>。</p>
 
     <h2>为什么选择 Freefall</h2>
     <ul>
-      <li><b>任意模型。</b> OpenAI、Anthropic、Google Gemini、OpenRouter，或通过 Ollama 或 LM Studio 使用的本地模型。OpenAI Skydive 只能使用 OpenAI 的模型。</li>
+      <li><b>Mac、Windows 和 Linux。</b> 三个平台同一个开源代理；Windows 和 Linux 为预览版。OpenAI Skydive 上线时仅支持 macOS。</li>
+      <li><b>任意模型，默认就是最佳模型。</b> OpenAI、Anthropic、Google Gemini、OpenRouter、你的 ChatGPT 套餐，或通过 Ollama 或 LM Studio 使用的本地模型。首次启动时，它会从公开基准测试中挑选最佳可用模型。OpenAI Skydive 只能使用 OpenAI 的模型。</li>
       <li><b>免费。</b> MIT 许可。你只需支付自己的模型 API 使用费，使用本地模型则分文不花。Skydive 需要 ChatGPT Pro 套餐（每月 $100+）或 Business Premium 席位。</li>
+      <li><b>可以打断的语音。</b> 全双工 Live 语音（可选）在你说话盖过它时停止，说“stop”会停止工作。</li>
       <li><b>后台模式。</b> 在应用内操作而不移动鼠标指针，因此你可以继续工作。</li>
-      <li><b>代码中的安全检查。</b> 发送消息、删除、购买或付款前的确认在你的 Mac 上强制执行，而不是交给模型决定。连按两次 Esc 停止一切。</li>
-      <li><b>你知道它发送了什么。</b> Freefall 会显示它发送了什么以及发给哪个模型，你可以把捕获限制在你选择的一个应用，而且没有遥测。<a href="what-leaves-your-computer/">哪些数据会离开你的电脑</a>。</li>
+      <li><b>代码中的安全检查。</b> 发送消息、删除、购买或付款前的确认在你的电脑上强制执行，而不是交给模型决定。退出应用或关闭窗口总会先询问。连按两次 Esc 停止一切。</li>
+      <li><b>你知道它发送了什么。</b> Freefall 会列出所有会收到你屏幕、文本或音频的托管服务，你可以把捕获限制在你选择的一个应用，而且没有遥测。<a href="what-leaves-your-computer/">哪些数据会离开你的电脑</a>。</li>
       <li><b>其他代理可以驱动它。</b> MCP 服务器让 Claude Code、Codex 和 Cursor 可以使用它。</li>
-      <li><b>经过测试。</b> 超过 300 个自动化测试；依赖固定到精确版本。</li>
     </ul>
 
     <h2>上线以来</h2>
-    <p class="muted small">截至 2026 年 12 月 15 日。</p>
+    <p class="muted small">截至 2026 年 12 月 17 日。</p>
     <ul class="facts">
-      <li><b>1,200+ 星标</b>上线首日在 GitHub 获得</li>
-      <li><b>190+ 个 fork</b>上线首日</li>
-      <li><b>50+ 个 pull request</b>来自社区</li>
-      <li><b>330,000+ 次浏览</b>X 上的发布帖</li>
+      <li><b>24,000+ 星标</b>GitHub 上</li>
+      <li><b>4,300+ 个 fork</b>GitHub 上</li>
+      <li><b>约 200 项改动</b>v0.3.0 中，大多来自测试 0.2.0 的用户</li>
+      <li><b>3 个平台</b>Mac、Windows 和 Linux</li>
     </ul>
-    <p>Freefall 是在发布之夜用 Skydive 本身在大约 30 分钟内构建出来的。它目前运行于 macOS 14 或更高版本的 Apple 芯片上；Windows 和 Linux 处于预览阶段（<a href="https://github.com/walidboulanouar/freefall/releases">发布页面</a>）。</p>
+    <p>Freefall 是在 OpenAI Skydive 发布之夜（2026 年 12 月 14 日）用 Skydive 本身在大约 30 分钟内构建出来的。三天后，v0.3.0 为 Mac、Windows 和 Linux 发布（<a href="https://github.com/walidboulanouar/freefall/releases/tag/v0.3.0">发布页面</a>）。</p>
 
     <h2>继续阅读</h2>
     <ul class="links">
-      <li><a href="best-openai-skydive-alternatives/">最佳 OpenAI Skydive 替代品</a><br><span class="muted small">结论、对比表和常见问题，日期为 2026 年 12 月 15 日。</span></li>
+      <li><a href="best-openai-skydive-alternatives/">最佳 OpenAI Skydive 替代品</a><br><span class="muted small">结论、与 Opensky、DeskDive、Open Skydive 和 OpenDive 的对比表及常见问题，日期为 2026 年 12 月 17 日。</span></li>
       <li><a href="freefall-vs-openai-skydive/">Freefall vs OpenAI Skydive</a><br><span class="muted small">模型、价格、平台、地区限制和安全，逐项对比。</span></li>
       <li><a href="freefall-vs-opensky/">Freefall vs Opensky</a><br><span class="muted small">两款开源的 OpenAI Skydive 替代品对比。</span></li>
-      <li><a href="openai-skydive-alternative-windows/">适用于 Windows 的 OpenAI Skydive 替代品</a>和<a href="openai-skydive-alternative-linux/">适用于 Linux 的</a><br><span class="muted small">目前在这些平台上能运行什么。Freefall 运行于 macOS，Windows 和 Linux 处于预览阶段。</span></li>
-      <li><a href="openai-skydive-alternative-france-eu/">法国和欧盟的 OpenAI Skydive 替代品</a><br><span class="muted small">无需 Business Premium 席位，数据可以留在你的 Mac 上。</span></li>
+      <li><a href="openai-skydive-alternative-windows/">适用于 Windows 的 OpenAI Skydive 替代品</a>和<a href="openai-skydive-alternative-linux/">适用于 Linux 的</a><br><span class="muted small">目前在这些平台上能运行什么。Freefall v0.3.0 提供 Windows 安装程序和 Linux AppImage（预览）。</span></li>
+      <li><a href="openai-skydive-alternative-france-eu/">法国和欧盟的 OpenAI Skydive 替代品</a><br><span class="muted small">无需 Business Premium 席位，数据可以留在你的电脑上。</span></li>
       <li><a href="what-leaves-your-computer/">哪些数据会离开你的电脑</a><br><span class="muted small">画面帧、音频和无障碍文本，按服务商列出。</span></li>
     </ul>
 
