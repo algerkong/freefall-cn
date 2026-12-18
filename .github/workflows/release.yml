@@ -280,7 +280,13 @@ jobs:
       - name: SBOM (SPDX, from the dependency graph)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/$GITHUB_REPOSITORY/dependency-graph/sbom" --jq .sbom > dist/freefall-sbom.spdx.json
+        # A fork without GitHub's dependency graph enabled answers 404: skip
+        # the SBOM there instead of failing the whole draft release.
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/dependency-graph/sbom" --jq .sbom > dist/freefall-sbom.spdx.json; then
+            rm -f dist/freefall-sbom.spdx.json
+            echo "::notice::no dependency graph on this repository: no SBOM in this release"
+          fi
       - name: SHA256SUMS
         working-directory: dist
         run: |
